@@ -57,6 +57,9 @@ const THANK_YOU_DELAY = 500; // pause before the closing "thank you" message
 const CREATE_API_DELAY = 5200; // let the thank-you finish before hitting the API
 const EXIT_DURATION = 250; // undo fade + collapse duration
 const ROW_GAP = 8; // vertical gap between message rows
+// Index of the second intro message (the first question the user answers).
+// The dictation tip shows once this prompt has finished typing.
+const DICTATION_TIP_PROMPT_INDEX = 1;
 
 /**
  * A single chat row.
@@ -182,6 +185,30 @@ export const AiRoadmapCreationList = () => {
   const prevContentHeight = useRef(0);
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
   const isUndoing = exitingIds.size > 0;
+  // Dictation tip: hidden for the rest of the flow once the user starts
+  // typing their first answer. Reset when the flow is back at the start
+  // (no user answers yet), i.e. a new roadmap or an undo back to the start.
+  const [hasDismissedDictationTip, setHasDismissedDictationTip] =
+    useState(false);
+  const hasUserAnswers = messages.some((m) => m.type === 'user');
+  useEffect(() => {
+    if (status === 'idle') setHasDismissedDictationTip(false);
+  }, [status]);
+  useEffect(() => {
+    if (!hasUserAnswers && currentPromptIndex <= DICTATION_TIP_PROMPT_INDEX) {
+      setHasDismissedDictationTip(false);
+    }
+  }, [hasUserAnswers, currentPromptIndex]);
+  const showDictationTip =
+    status === 'collecting' &&
+    currentPromptIndex === DICTATION_TIP_PROMPT_INDEX &&
+    !isTyping &&
+    !hasUserAnswers &&
+    !hasDismissedDictationTip;
+
+  const handleComposerChangeText = useCallback((text: string) => {
+    if (text.length > 0) setHasDismissedDictationTip(true);
+  }, []);
 
   const scrollToEnd = useCallback((animated = true) => {
     flatListRef.current?.scrollToEnd({ animated });
@@ -553,6 +580,8 @@ export const AiRoadmapCreationList = () => {
               !isConversationRunning || isTyping || currentPromptIndex === 0
             }
             onSend={handleUserSubmit}
+            onChangeText={handleComposerChangeText}
+            showDictationTip={showDictationTip}
           />
         </KeyboardAvoidingView>
       )}

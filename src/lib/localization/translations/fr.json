@@ -89,6 +89,7 @@
       "anything_else": "Y a-t-il autre chose que je devrais savoir avant de construire ta feuille de route ? Ajoute tout détail ou contexte utile pour façonner le plan.",
       "thank_you": "Parfait. J’ai tout ce dont j’ai besoin. Je suis en train de construire ta feuille de route maintenant, et cela devrait prendre environ 2 à 3 minutes. Reste tranquille, je te préviendrai dès qu’elle sera prête.",
       "composer_placeholder": "Saisis ta réponse",
+      "dictation_tip": "Astuce : pour une feuille de route plus solide, essaie d’utiliser le micro de ton clavier et de m’en parler à voix haute. Plus tu donnes de détails, plus j’ai de matière pour travailler.",
       "additional_context": "Y a-t-il autre chose que je devrais savoir avant de construire ta feuille de route ? Ajoute tout détail ou contexte utile pour façonner le plan."
     },
     "in_progress_banner": {
