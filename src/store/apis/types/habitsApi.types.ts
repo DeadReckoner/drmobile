@@ -2,6 +2,19 @@
 
 export type RecurrenceType = 'none' | 'daily' | 'weekly' | 'monthly';
 
+export type HabitStepType = {
+  step_id: string;
+  title: string;
+  position: number;
+};
+
+// Sent on create/update. Include step_id for steps that already exist so the
+// server keeps them (and today's check on them); omit it for new steps.
+export type HabitStepInputType = {
+  step_id?: string;
+  title: string;
+};
+
 export type HabitType = {
   habit_id: string;
   user_id: string;
@@ -17,6 +30,7 @@ export type HabitType = {
   created_at: string;
   updated_at: string;
   anchor_id?: string;
+  steps?: HabitStepType[];
 };
 
 export type CreateHabitRequestType = {
@@ -28,6 +42,7 @@ export type CreateHabitRequestType = {
   due_date?: string; // Required for one-time todos
   start_date: string;
   end_date?: string;
+  steps?: HabitStepInputType[];
 };
 
 export type CreateHabitResponseType = HabitType;
@@ -43,6 +58,8 @@ export type UpdateHabitRequestType = {
   start_date?: string;
   end_date?: string;
   archived?: boolean;
+  // When present, replaces the habit's whole step list.
+  steps?: HabitStepInputType[];
 };
 
 export type UpdateHabitResponseType = HabitType;
@@ -63,6 +80,8 @@ export type HabitCompletionType = {
 
 export type HabitWithStatusType = HabitType & {
   is_completed?: boolean;
+  // Steps checked for this occurrence's date. Empty when the habit has no steps.
+  checked_step_ids?: string[];
   completion_status?: {
     count: number;
     completion_id?: string;
@@ -91,6 +110,19 @@ export type CompleteHabitResponseType = HabitCompletionType;
 export type UncompleteHabitRequestType = {
   habit_id: string;
   date?: string;
+};
+
+export type HabitStepCheckRequestType = {
+  habit_id: string;
+  step_id: string;
+  date: string; // YYYY-MM-DD
+};
+
+export type HabitStepCheckResponseType = {
+  habit_id: string;
+  date: string;
+  checked_step_ids: string[];
+  is_completed: boolean;
 };
 
 export type GetHabitCompletionsResponseType = HabitCompletionType[];

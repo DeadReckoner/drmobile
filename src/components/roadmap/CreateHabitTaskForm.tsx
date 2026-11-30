@@ -3,6 +3,7 @@ import { AppDateTimePicker } from '@/components/AppDateTimePicker';
 import { AppIcon } from '@/components/AppIcon';
 import { Divider } from '@/components/Divider';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { HabitStepsEditor } from '@/components/roadmap/HabitStepsEditor';
 import { TranslatedText } from '@/components/TranslatedText';
 import { TranslatedTextInput } from '@/components/TranslatedTextInput';
 import { WeekdaySelector } from '@/components/WeekdaySelector';
@@ -251,6 +252,11 @@ export const CreateHabitTaskForm = ({
           />
         </>
       )}
+
+      <HabitStepsEditor
+        steps={values.steps ?? []}
+        onChange={(steps) => setFieldValue('steps', steps)}
+      />
 
       <Divider margin-12 />
       <PrimaryButton

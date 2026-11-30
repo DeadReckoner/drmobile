@@ -5,20 +5,24 @@ import { HeaderWithBack } from '@/components/HeaderWithBack';
 import { Loader } from '@/components/Loader';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TranslatedText } from '@/components/TranslatedText';
-import { AppText, AppView } from '@/components/ui';
+import { AppCheckbox, AppText, AppView } from '@/components/ui';
 import { WeekdaySelector } from '@/components/WeekdaySelector';
 import { useLocalization } from '@/hooks/useLocalization';
 import { useToast } from '@/hooks/useToast';
 import {
+  useCheckHabitStepMutation,
   useCompleteHabitMutation,
   useGetHabitQuery,
+  useGetTodayHabitsQuery,
+  useUncheckHabitStepMutation,
   useUncompleteHabitMutation,
 } from '@/store/apis/habitsApi';
+import { HabitStepType } from '@/store/apis/types/habitsApi.types';
 import { getApiErrorMessage } from '@/utils/apiErrors.utils';
 import { DateUtils } from '@/utils/date.utils';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 
 const HabitMarkCompletion = () => {
   const { habitId, isCompleted } = useLocalSearchParams<{
@@ -37,6 +41,62 @@ const HabitMarkCompletion = () => {
     useCompleteHabitMutation();
   const [uncompleteHabit, { isLoading: isUncompletingHabit }] =
     useUncompleteHabitMutation();
+  const [checkHabitStep] = useCheckHabitStepMutation();
+  const [uncheckHabitStep] = useUncheckHabitStepMutation();
+  const [pendingStepIds, setPendingStepIds] = useState<string[]>([]);
+
+  // Per-day step state lives on the today list, not on the habit itself.
+  const { todayHabit } = useGetTodayHabitsQuery(undefined, {
+    selectFromResult: ({ data }) => ({
+      todayHabit: data?.find((h) => h.habit_id === habitId),
+    }),
+  });
+
+  const steps = useMemo<HabitStepType[]>(
+    () =>
+      [...(habit?.steps ?? todayHabit?.steps ?? [])].sort(
+        (a, b) => a.position - b.position,
+      ),
+    [habit?.steps, todayHabit?.steps],
+  );
+  const hasSteps = steps.length > 0;
+  const checkedStepIds = todayHabit?.checked_step_ids ?? [];
+  const checkedCount = steps.filter((step) =>
+    checkedStepIds.includes(step.step_id),
+  ).length;
+
+  const handleToggleStep = async (step: HabitStepType, checked: boolean) => {
+    if (!habit || pendingStepIds.includes(step.step_id)) return;
+
+    const request = {
+      habit_id: habit.habit_id,
+      step_id: step.step_id,
+      date: DateUtils.formatDate(DateUtils.createDate(), 'YYYY-MM-DD'),
+    };
+
+    setPendingStepIds((ids) => [...ids, step.step_id]);
+    try {
+      const result = checked
+        ? await checkHabitStep(request).unwrap()
+        : await uncheckHabitStep(request).unwrap();
+
+      // The server completes or uncompletes the habit itself once the last
+      // step is checked or any step is unchecked.
+      if (result.is_completed && !isHabitCompleted) {
+        showToast({ message: t('habits.steps.all_done'), type: 'success' });
+      } else if (!result.is_completed && isHabitCompleted) {
+        showToast({ message: t('habits.marked_incomplete'), type: 'success' });
+      }
+      setIsHabitCompleted(result.is_completed);
+    } catch (error) {
+      showToast({
+        message: getApiErrorMessage(error),
+        type: 'failure',
+      });
+    } finally {
+      setPendingStepIds((ids) => ids.filter((id) => id !== step.step_id));
+    }
+  };
 
   const handleToggleHabitCompletion = async () => {
     if (!habit) return;
@@ -160,19 +220,79 @@ const HabitMarkCompletion = () => {
                   value={DateUtils.formatDate(habit.end_date, 'MMM DD, YYYY')}
                 />
               )}
+
+              {hasSteps && (
+                <AppView marginT-8>
+                  <AppView row centerV spread marginB-4>
+                    <TranslatedText
+                      subtitle2
+                      translationKey="habits.steps.checklist_title"
+                    />
+                    <AppText sm textColor>
+                      {t('habits.steps.progress', {
+                        checked: checkedCount,
+                        total: steps.length,
+                      })}
+                    </AppText>
+                  </AppView>
+                  {steps.map((step) => {
+                    const isChecked = checkedStepIds.includes(step.step_id);
+                    const isPending = pendingStepIds.includes(step.step_id);
+                    return (
+                      <AppView
+                        key={step.step_id}
+                        row
+                        centerV
+                        gap-16
+                        paddingV-12>
+                        {isPending ? (
+                          <AppView width={24} height={24} center>
+                            <ActivityIndicator />
+                          </AppView>
+                        ) : (
+                          <AppCheckbox
+                            value={isChecked}
+                            onValueChange={(value) =>
+                              handleToggleStep(step, value)
+                            }
+                          />
+                        )}
+                        <AppText
+                          body2
+                          textColor
+                          flex-1
+                          style={isChecked && styles.checkedStep}>
+                          {step.title}
+                        </AppText>
+                      </AppView>
+                    );
+                  })}
+                  {!isHabitCompleted && (
+                    <TranslatedText
+                      xsm
+                      marginT-4
+                      translationKey="habits.steps.complete_all_hint"
+                    />
+                  )}
+                </AppView>
+              )}
             </AppView>
 
-            <PrimaryButton
-              disabled={isProcessing}
-              label={
-                isHabitCompleted
-                  ? 'habits.mark_incomplete'
-                  : 'habits.mark_complete'
-              }
-              shouldShowLoader
-              isLoading={isProcessing}
-              onPress={handleToggleHabitCompletion}
-            />
+            {/* A habit with steps completes itself when every step is
+                checked, so there is no manual button for it. */}
+            {!hasSteps && (
+              <PrimaryButton
+                disabled={isProcessing}
+                label={
+                  isHabitCompleted
+                    ? 'habits.mark_incomplete'
+                    : 'habits.mark_complete'
+                }
+                shouldShowLoader
+                isLoading={isProcessing}
+                onPress={handleToggleHabitCompletion}
+              />
+            )}
           </AppView>
         </ScrollView>
       )}
@@ -189,5 +309,8 @@ const styles = StyleSheet.create({
   },
   statusCard: {
     borderWidth: 2,
+  },
+  checkedStep: {
+    textDecorationLine: 'line-through',
   },
 });

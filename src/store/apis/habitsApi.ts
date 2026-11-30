@@ -13,6 +13,8 @@ import {
   GetHabitsQueryParamsType,
   GetHabitsResponseType,
   GetTodayHabitsResponseType,
+  HabitStepCheckRequestType,
+  HabitStepCheckResponseType,
   HabitType,
   UncompleteHabitRequestType,
   UpdateHabitRequestType,
@@ -230,6 +232,60 @@ const onUncompleteHabitQueryStarted: TypedMutationOnQueryStarted<
   } catch {}
 };
 
+// Shared by checkHabitStep / uncheckHabitStep. The checkbox flips right away
+// in the today cache; the server's answer then decides whether the habit is
+// complete (it completes the habit itself once every step is checked).
+const createOnHabitStepToggleStarted =
+  (
+    checked: boolean,
+  ): TypedMutationOnQueryStarted<
+    HabitStepCheckResponseType,
+    HabitStepCheckRequestType,
+    BaseQueryFunctionType
+  > =>
+  async ({ habit_id, step_id, date }, { dispatch, queryFulfilled }) => {
+    const patch = dispatch(
+      habitsApi.util.updateQueryData(
+        'getTodayHabits',
+        undefined,
+        (draft: GetTodayHabitsResponseType) => {
+          const habit = draft.find((h) => h.habit_id === habit_id);
+          if (!habit) return;
+          const ids = (habit.checked_step_ids ?? []).filter(
+            (id) => id !== step_id,
+          );
+          habit.checked_step_ids = checked ? [...ids, step_id] : ids;
+        },
+      ),
+    );
+
+    try {
+      const { data } = await queryFulfilled;
+      dispatch(
+        habitsApi.util.updateQueryData(
+          'getTodayHabits',
+          undefined,
+          (draft: GetTodayHabitsResponseType) => {
+            const habit = draft.find((h) => h.habit_id === habit_id);
+            if (habit) {
+              habit.checked_step_ids = data.checked_step_ids;
+              habit.is_completed = data.is_completed;
+            }
+          },
+        ),
+      );
+      dispatch(
+        habitsApi.util.invalidateTags([
+          { type: 'Habits', id: `COMPLETIONS-${habit_id}` },
+          { type: 'Habits', id: `STATS-${habit_id}` },
+          { type: 'Habits', id: `DATE-${date}` },
+        ]),
+      );
+    } catch {
+      patch.undo();
+    }
+  };
+
 export const habitsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     createHabit: builder.mutation<
@@ -342,6 +398,30 @@ export const habitsApi = api.injectEndpoints({
       onQueryStarted: onUncompleteHabitQueryStarted,
     }),
 
+    checkHabitStep: builder.mutation<
+      HabitStepCheckResponseType,
+      HabitStepCheckRequestType
+    >({
+      query: ({ habit_id, step_id, date }) => ({
+        url: `/habits/${habit_id}/steps/${step_id}/check`,
+        method: 'POST',
+        params: { date },
+      }),
+      onQueryStarted: createOnHabitStepToggleStarted(true),
+    }),
+
+    uncheckHabitStep: builder.mutation<
+      HabitStepCheckResponseType,
+      HabitStepCheckRequestType
+    >({
+      query: ({ habit_id, step_id, date }) => ({
+        url: `/habits/${habit_id}/steps/${step_id}/check`,
+        method: 'DELETE',
+        params: { date },
+      }),
+      onQueryStarted: createOnHabitStepToggleStarted(false),
+    }),
+
     getHabitCompletions: builder.query<GetHabitCompletionsResponseType, string>(
       {
         query: (habitId) => `/habits/${habitId}/completions`,
@@ -373,6 +453,8 @@ export const {
   useArchiveHabitMutation,
   useCompleteHabitMutation,
   useUncompleteHabitMutation,
+  useCheckHabitStepMutation,
+  useUncheckHabitStepMutation,
   useGetHabitCompletionsQuery,
   useGetHabitStatsQuery,
   useLazyGetHabitsQuery,

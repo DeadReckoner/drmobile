@@ -7,6 +7,7 @@ import {
 } from '@/store/apis/habitsApi';
 import {
   CreateHabitRequestType,
+  HabitStepInputType,
   RecurrenceType,
 } from '@/store/apis/types/habitsApi.types';
 import { useAppSelector } from '@/store/hooks/store.hooks';
@@ -14,6 +15,9 @@ import { selectSelectedHabit } from '@/store/slices/roadmapDraftSlice';
 import { isInvalidMessage, isRequiredMessage } from '@/utils/form.utils';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
+
+export const HABIT_STEPS_MAX = 20;
+export const HABIT_STEP_TITLE_MAX_LENGTH = 200;
 
 const createTaskValidationSchema = (t: (_: TranslationKeysType) => string) => {
   const titleLabel = t('habits.title_label');
@@ -65,6 +69,15 @@ const createTaskValidationSchema = (t: (_: TranslationKeysType) => string) => {
         otherwise: (schema) => schema.optional(),
       }),
     endDate: Yup.string().label(t('habits.end_date_label')).optional(),
+    steps: Yup.array()
+      .of(
+        Yup.object({
+          step_id: Yup.string().optional(),
+          title: Yup.string().default(''),
+        }),
+      )
+      .max(HABIT_STEPS_MAX)
+      .default([]),
   });
 };
 
@@ -99,6 +112,22 @@ export const useStandaloneTaskForm = ({
       recurrence_type: props.recurrenceType as RecurrenceType,
       start_date: props.startDate || props.dueDate || '',
     };
+
+    // Blank rows are dropped rather than rejected, so an empty "add step"
+    // row left at the bottom of the list doesn't block saving.
+    const steps: HabitStepInputType[] = (props.steps ?? [])
+      .map((step) => ({
+        ...(step.step_id ? { step_id: step.step_id } : {}),
+        title: step.title.trim(),
+      }))
+      .filter((step) => step.title.length > 0);
+    // Sending `steps` replaces the whole list on the server. Send it when
+    // there are steps, or on edit when the habit had steps that were all
+    // removed, so a habit loaded without its steps is never wiped by mistake.
+    const hadSteps = canEdit && (selectedHabit?.steps?.length ?? 0) > 0;
+    if (steps.length > 0 || hadSteps) {
+      payload.steps = steps;
+    }
 
     if (props.endDate) {
       payload.end_date = props.endDate || undefined;
@@ -141,6 +170,12 @@ export const useStandaloneTaskForm = ({
         dueDate: selectedHabit?.due_date || '',
         startDate: selectedHabit?.start_date || '',
         endDate: selectedHabit?.end_date || '',
+        steps:
+          (canEdit &&
+            [...(selectedHabit?.steps ?? [])]
+              .sort((a, b) => a.position - b.position)
+              .map(({ step_id, title }) => ({ step_id, title }))) ||
+          [],
       },
       validationSchema: schema,
       onSubmit: onStandaloneTaskSubmit,

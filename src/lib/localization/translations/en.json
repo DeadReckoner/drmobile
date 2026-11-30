@@ -531,7 +531,19 @@
       "message": "This habit will be removed from your active list. You can restore it later.",
       "button": "Archive"
     },
-    "delete_habit_label": "Delete Habit"
+    "delete_habit_label": "Delete Habit",
+    "steps": {
+      "label": "Steps (Optional)",
+      "description": "Add a checklist. The habit is complete for the day once every step is checked.",
+      "placeholder": "Describe this step",
+      "add": "Add Step",
+      "remove": "Remove step",
+      "max_reached": "You've reached the maximum of 20 steps.",
+      "checklist_title": "Steps",
+      "progress": "{{checked}}/{{total}} steps",
+      "complete_all_hint": "Check every step to complete this habit.",
+      "all_done": "All steps done. Habit completed for today!"
+    }
   },
   "common": {
     "or": "Or",
