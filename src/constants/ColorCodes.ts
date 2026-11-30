@@ -4,6 +4,7 @@ export const LightColorCodes = {
   highlight: '#4E5351',
 
   textColor: '#5F6D76',
+  textSecondary: '#989898', //secondary
   textOnPrimary: '#FFFFFF',
   outline: '#E6E6E1',
   error: '#e93b3b',
@@ -44,6 +45,7 @@ export const DarkColorCodes = {
   highlight: '#E6E6E1',
 
   textColor: '#FFFFFF',
+  textSecondary: '#B2B8B6', //secondary
   textOnPrimary: '#FFFFFF',
   outline: '#616161',
 
