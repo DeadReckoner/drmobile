@@ -89,6 +89,7 @@
       "anything_else": "¿Hay algo más que deba saber antes de crear tu plan? Agrega cualquier detalle o contexto que ayude a darle forma.",
       "thank_you": "Perfecto. Tengo todo lo que necesito. Estoy armando tu hoja de ruta ahora, y debería tomar alrededor de 2 a 3 minutos. Siéntate tranquilo, te avisaré en el momento en que esté lista.",
       "composer_placeholder": "Escribe tu respuesta",
+      "dictation_tip": "Consejo: Para una hoja de ruta más sólida, prueba a usar el micrófono de tu teclado y cuéntamelo en voz alta. Cuanto más detalle, más tengo con qué trabajar.",
       "additional_context": "¿Hay algo más que deba saber antes de crear tu plan? Agrega cualquier detalle o contexto que ayude a darle forma."
     },
     "in_progress_banner": {

@@ -159,6 +159,7 @@
       "anything_else": "Anything else you want me to know before I build your roadmap? Add any details or context that would help shape the plan.",
       "thank_you": "Perfect. I’ve got everything I need. I’m putting your roadmap together now, and it should take about 2 to 3 minutes. Sit tight, I’ll let you know the moment it’s ready.",
       "composer_placeholder": "Enter your answer",
+      "dictation_tip": "Tip: For a stronger roadmap, try using your keyboard mic and talking it out. More detail gives me more to work with.",
       "additional_context": "Anything else you want me to know before I build your roadmap? Add any details or context that would help shape the plan."
     },
     "in_progress_banner": {
