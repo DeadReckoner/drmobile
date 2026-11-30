@@ -186,19 +186,23 @@ export const AiRoadmapCreationList = () => {
   const [exitingIds, setExitingIds] = useState<Set<string>>(new Set());
   const isUndoing = exitingIds.size > 0;
   // Dictation tip: hidden for the rest of the flow once the user starts
-  // typing their first answer. Reset when the flow is back at the start
-  // (no user answers yet), i.e. a new roadmap or an undo back to the start.
+  // typing. The dismissal is cleared only on a real restart: a new session,
+  // or an undo that removes the last remaining answer. It is deliberately NOT
+  // cleared when the prompt index moves, because the input can be typed into
+  // while the welcome message is still typing out, and that typing counts.
   const [hasDismissedDictationTip, setHasDismissedDictationTip] =
     useState(false);
   const hasUserAnswers = messages.some((m) => m.type === 'user');
+  const hadUserAnswers = useRef(hasUserAnswers);
   useEffect(() => {
     if (status === 'idle') setHasDismissedDictationTip(false);
   }, [status]);
   useEffect(() => {
-    if (!hasUserAnswers && currentPromptIndex <= DICTATION_TIP_PROMPT_INDEX) {
+    if (hadUserAnswers.current && !hasUserAnswers) {
       setHasDismissedDictationTip(false);
     }
-  }, [hasUserAnswers, currentPromptIndex]);
+    hadUserAnswers.current = hasUserAnswers;
+  }, [hasUserAnswers]);
   // The tip waits until the second intro message is on screen and has finished
   // typing. The prompt index alone is not enough: it moves to this prompt the
   // moment the welcome message finishes, SYSTEM_PROMPT_DELAY before the second
@@ -221,6 +225,14 @@ export const AiRoadmapCreationList = () => {
   const scrollToEnd = useCallback((animated = true) => {
     flatListRef.current?.scrollToEnd({ animated });
   }, []);
+
+  // The tip makes the composer taller, which makes the visible part of the
+  // list shorter without changing the list's content size, so
+  // handleContentSizeChange does not fire. Without this the end of the
+  // question the tip refers to can end up behind the composer.
+  const handleDictationTipLayoutChange = useCallback(() => {
+    scrollToEnd();
+  }, [scrollToEnd]);
 
   // --- Conversation orchestration -----------------------------------------
 
@@ -590,6 +602,7 @@ export const AiRoadmapCreationList = () => {
             onSend={handleUserSubmit}
             onChangeText={handleComposerChangeText}
             showDictationTip={showDictationTip}
+            onDictationTipLayoutChange={handleDictationTipLayoutChange}
           />
         </KeyboardAvoidingView>
       )}
