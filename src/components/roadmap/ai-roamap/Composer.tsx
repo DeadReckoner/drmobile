@@ -12,7 +12,7 @@ interface ComposerProps {
   onSend: (_messageText: string) => void;
   onFocus?: () => void;
   disabled?: boolean;
-  /** Called on every keystroke, before the composer's own state updates. */
+  /** Called with the new text every time the input changes. */
   onChangeText?: (_text: string) => void;
   /** Show the dictation helper tip above the input field. */
   showDictationTip?: boolean;

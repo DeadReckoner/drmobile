@@ -199,10 +199,18 @@ export const AiRoadmapCreationList = () => {
       setHasDismissedDictationTip(false);
     }
   }, [hasUserAnswers, currentPromptIndex]);
+  // The tip waits until the second intro message is on screen and has finished
+  // typing. The prompt index alone is not enough: it moves to this prompt the
+  // moment the welcome message finishes, SYSTEM_PROMPT_DELAY before the second
+  // message starts typing, and the tip would flash in that gap.
+  const hasDictationPromptFinished = messages.some(
+    (m) => m.id === `system-${DICTATION_TIP_PROMPT_INDEX}` && !m.isTyping,
+  );
   const showDictationTip =
     status === 'collecting' &&
     currentPromptIndex === DICTATION_TIP_PROMPT_INDEX &&
     !isTyping &&
+    hasDictationPromptFinished &&
     !hasUserAnswers &&
     !hasDismissedDictationTip;
 
