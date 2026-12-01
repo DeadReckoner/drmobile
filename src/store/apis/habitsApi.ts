@@ -74,12 +74,29 @@ const onUpdateHabitQueryStarted: TypedMutationOnQueryStarted<
         'getTodayHabits',
         undefined,
         (draft: GetTodayHabitsResponseType) => {
-          const index = draft.findIndex((habit) => habit.habit_id === habit_id);
-          if (index !== -1) {
-            draft[index] = updatedHabit;
-          }
+          // The update response is a plain habit with no per-day fields, so
+          // merge it into the today entry instead of replacing the entry.
+          // Replacing it dropped today's step checks and completion state
+          // from the screen until the next refetch.
+          const today = draft.find((habit) => habit.habit_id === habit_id);
+          if (!today) return;
+          Object.assign(today, updatedHabit);
+          // Checks on steps the edit removed no longer mean anything.
+          const stepIds = new Set(
+            (updatedHabit.steps ?? []).map((step) => step.step_id),
+          );
+          today.checked_step_ids = (today.checked_step_ids ?? []).filter((id) =>
+            stepIds.has(id),
+          );
         },
       ),
+    );
+    // Editing the steps can change whether today counts as complete, and only
+    // the server knows, so follow the merge with a fresh today list.
+    dispatch(
+      habitsApi.endpoints.getTodayHabits.initiate(undefined, {
+        forceRefetch: true,
+      }),
     );
   } catch {}
 };

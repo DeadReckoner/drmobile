@@ -65,8 +65,14 @@ const HabitMarkCompletion = () => {
     checkedStepIds.includes(step.step_id),
   ).length;
 
+  // One step request at a time per habit. Each response carries the whole
+  // list of checked steps and the completion state, and a failed request
+  // rolls the whole list back, so two requests in flight could overwrite
+  // each other and leave the screen disagreeing with the server.
+  const isTogglingStep = pendingStepIds.length > 0;
+
   const handleToggleStep = async (step: HabitStepType, checked: boolean) => {
-    if (!habit || pendingStepIds.includes(step.step_id)) return;
+    if (!habit || isTogglingStep) return;
 
     const request = {
       habit_id: habit.habit_id,
@@ -252,6 +258,7 @@ const HabitMarkCompletion = () => {
                         ) : (
                           <AppCheckbox
                             value={isChecked}
+                            disabled={isTogglingStep}
                             onValueChange={(value) =>
                               handleToggleStep(step, value)
                             }
