@@ -52,6 +52,7 @@ export const CreateHabitTaskForm = ({
     handleSubmit,
     values,
     setFieldValue,
+    canEditSteps,
   } = useStandaloneTaskForm({
     mode,
     onSuccess: onFormSuccess,
@@ -253,10 +254,12 @@ export const CreateHabitTaskForm = ({
         </>
       )}
 
-      <HabitStepsEditor
-        steps={values.steps ?? []}
-        onChange={(steps) => setFieldValue('steps', steps)}
-      />
+      {canEditSteps && (
+        <HabitStepsEditor
+          steps={values.steps ?? []}
+          onChange={(steps) => setFieldValue('steps', steps)}
+        />
+      )}
 
       <Divider margin-12 />
       <PrimaryButton

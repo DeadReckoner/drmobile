@@ -105,6 +105,14 @@ export const useStandaloneTaskForm = ({
   const selectedHabit = useAppSelector(selectSelectedHabit);
   const canEdit = mode === 'edit';
 
+  // Whether this form may show and save the step list. Creating a habit: yes.
+  // Editing one: only if the habit being edited arrived with its steps. A
+  // habit loaded without a `steps` field (an older server, or a response that
+  // leaves it out) has an unknown list, not an empty one. Saving steps from
+  // an editor that started empty would then replace steps the user never
+  // saw, so the editor is hidden and the list is left untouched.
+  const canEditSteps = !canEdit || Array.isArray(selectedHabit?.steps);
+
   const onStandaloneTaskSubmit = async (props: TaskSchemaType) => {
     const payload: CreateHabitRequestType = {
       title: props.title,
@@ -121,11 +129,12 @@ export const useStandaloneTaskForm = ({
         title: step.title.trim(),
       }))
       .filter((step) => step.title.length > 0);
-    // Sending `steps` replaces the whole list on the server. Send it when
-    // there are steps, or on edit when the habit had steps that were all
-    // removed, so a habit loaded without its steps is never wiped by mistake.
+    // Sending `steps` replaces the whole list on the server, so it is only
+    // sent when this form knows the list it is replacing (see canEditSteps).
+    // Then: send it when there are steps, or on edit when the habit had steps
+    // and they were all removed.
     const hadSteps = canEdit && (selectedHabit?.steps?.length ?? 0) > 0;
-    if (steps.length > 0 || hadSteps) {
+    if (canEditSteps && (steps.length > 0 || hadSteps)) {
       payload.steps = steps;
     }
 
@@ -183,6 +192,7 @@ export const useStandaloneTaskForm = ({
 
   return {
     isLoading: isHabitCreating || isHabitUpdating,
+    canEditSteps,
     handleChange: handleChange<keyof TaskSchemaType>,
     handleBlur: handleBlur<keyof TaskSchemaType>,
     ...restFormikOptions,

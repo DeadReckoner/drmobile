@@ -64,6 +64,8 @@ const HabitMarkCompletion = () => {
   const checkedCount = steps.filter((step) =>
     checkedStepIds.includes(step.step_id),
   ).length;
+  const canUndoCompletedWithoutSteps =
+    hasSteps && isHabitCompleted && checkedCount < steps.length;
 
   // One step request at a time per habit. Each response carries the whole
   // list of checked steps and the completion state, and a failed request
@@ -286,10 +288,14 @@ const HabitMarkCompletion = () => {
             </AppView>
 
             {/* A habit with steps completes itself when every step is
-                checked, so there is no manual button for it. */}
-            {!hasSteps && (
+                checked, so it normally has no manual button. The exception
+                is a day that is completed without every step checked (it
+                was completed before the steps were added, say): unchecking
+                a step is not possible there, so the day needs its own way
+                to be undone. */}
+            {(!hasSteps || canUndoCompletedWithoutSteps) && (
               <PrimaryButton
-                disabled={isProcessing}
+                disabled={isProcessing || isTogglingStep}
                 label={
                   isHabitCompleted
                     ? 'habits.mark_incomplete'
