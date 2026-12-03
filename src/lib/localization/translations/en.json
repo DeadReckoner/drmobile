@@ -1,5 +1,7 @@
 {
   "authentication": {
+    "welcome_title": "Welcome",
+    "welcome_subtitle": "Create an account or log in to keep moving forward.",
     "login": "Log In",
     "login_subtitle": "Stay focused and keep moving forward.",
     "your_email": "Your email",
@@ -20,6 +22,7 @@
     "check_your_email_subtitle": "Check your inbox to proceed. If you don’t see the email, check your spam/junk folder.",
     "go_to_login": "Go to Login",
     "continue_with_google": "Continue with Google",
+    "use_email": "Use email",
     "send_reset_email": "Send Reset Email",
     "reset_password": "Reset Password",
     "reset_password_subtitle": "Set your new password to securely regain access to your account.",

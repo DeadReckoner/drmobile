@@ -11,7 +11,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
  * lives at `app/shared/[token].tsx`.
  *
  * - Authenticated → redirect to the protected preview screen
- * - Unauthenticated → redirect to login (deep link is preserved by
+ * - Unauthenticated → redirect to the welcome screen (deep link is preserved by
  *   the OS and will re-open after the user signs in)
  */
 const SharedRoadmapEntryPoint = () => {
@@ -23,7 +23,7 @@ const SharedRoadmapEntryPoint = () => {
   }
 
   if (!user?.id) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/(auth)/welcome" />;
   }
 
   return (
