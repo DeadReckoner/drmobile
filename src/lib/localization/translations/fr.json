@@ -531,7 +531,19 @@
       "message": "Cette habitude sera retirée de votre liste active. Vous pourrez la restaurer plus tard.",
       "button": "Archiver"
     },
-    "delete_habit_label": "Supprimer l'habitude"
+    "delete_habit_label": "Supprimer l'habitude",
+    "steps": {
+      "label": "Étapes (facultatif)",
+      "description": "Ajoutez une liste d'étapes. L'habitude est terminée pour la journée une fois toutes les étapes cochées.",
+      "placeholder": "Décrivez cette étape",
+      "add": "Ajouter une étape",
+      "remove": "Supprimer l'étape",
+      "max_reached": "Vous avez atteint le maximum de 20 étapes.",
+      "checklist_title": "Étapes",
+      "progress": "{{checked}}/{{total}} étapes",
+      "complete_all_hint": "Cochez toutes les étapes pour terminer cette habitude.",
+      "all_done": "Toutes les étapes sont faites. Habitude terminée pour aujourd'hui !"
+    }
   },
   "common": {
     "or": "Ou",
