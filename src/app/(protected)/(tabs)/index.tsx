@@ -354,6 +354,16 @@ const Today = () => {
               {item.description}
             </AppText>
           )}
+          {!!item.steps?.length && (
+            <AppText xsm textColor marginT-4>
+              {t('habits.steps.progress', {
+                checked: item.steps.filter((step) =>
+                  item.checked_step_ids?.includes(step.step_id),
+                ).length,
+                total: item.steps.length,
+              })}
+            </AppText>
+          )}
         </AppView>
       </AppCard>
     );

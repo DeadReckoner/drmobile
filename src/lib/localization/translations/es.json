@@ -531,7 +531,19 @@
       "message": "Este hábito se eliminará de tu lista activa. Puedes restaurarlo más tarde.",
       "button": "Archivar"
     },
-    "delete_habit_label": "Eliminar hábito"
+    "delete_habit_label": "Eliminar hábito",
+    "steps": {
+      "label": "Pasos (opcional)",
+      "description": "Añade una lista de pasos. El hábito se completa en el día cuando marcas todos los pasos.",
+      "placeholder": "Describe este paso",
+      "add": "Añadir paso",
+      "remove": "Eliminar paso",
+      "max_reached": "Has alcanzado el máximo de 20 pasos.",
+      "checklist_title": "Pasos",
+      "progress": "{{checked}}/{{total}} pasos",
+      "complete_all_hint": "Marca todos los pasos para completar este hábito.",
+      "all_done": "¡Todos los pasos hechos! Hábito completado por hoy."
+    }
   },
   "common": {
     "or": "O",
