@@ -749,7 +749,21 @@
     "no_shared_roadmaps": "Aucune Feuille de Route Partagée",
     "no_shared_roadmaps_description": "Cet utilisateur n'a pas encore partagé de feuille de route avec vous.",
     "today": "Aujourd'hui",
-    "yesterday": "Hier"
+    "yesterday": "Hier",
+    "reply": "Répondre",
+    "you": "Vous",
+    "replying_to": "Réponse à {{name}}",
+    "cancel_reply": "Annuler la réponse",
+    "close_menu": "Fermer le menu",
+    "reply_preview_hint": "Touchez pour afficher le message original en entier",
+    "original_unavailable": "Message original indisponible",
+    "reactions": {
+      "thumbs_up": "J'aime",
+      "heart": "Cœur",
+      "laugh": "Rire",
+      "exclamation": "Exclamation",
+      "question": "Question"
+    }
   },
   "feedback": {
     "title": "Retour d'expérience",

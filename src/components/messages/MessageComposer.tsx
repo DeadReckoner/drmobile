@@ -1,18 +1,21 @@
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { Loader } from '@/components/Loader';
-import { AppTextField, AppView } from '@/components/ui';
+import { AppText, AppTextField, AppView } from '@/components/ui';
 import { useLocalization } from '@/hooks/useLocalization';
 import { Animations } from '@/utils/animation.utils';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Colors } from 'react-native-ui-lib';
+import { Colors, TextFieldRef } from 'react-native-ui-lib';
 
 interface MessageComposerProps {
   onSend: (_messageText: string) => void;
   onFocus?: () => void;
   disabled?: boolean;
   isLoading?: boolean;
+  /** When set, the composer is in reply mode for this message. */
+  replyingTo?: { authorName: string; content: string } | null;
+  onCancelReply?: () => void;
 }
 
 export const MessageComposer = ({
@@ -20,10 +23,19 @@ export const MessageComposer = ({
   onFocus,
   disabled,
   isLoading,
+  replyingTo,
+  onCancelReply,
 }: MessageComposerProps) => {
   const [message, setMessage] = useState('');
+  const inputRef = useRef<TextFieldRef>(null);
   const isDisabled = !message.trim() || disabled || isLoading;
   const { t } = useLocalization();
+
+  useEffect(() => {
+    if (replyingTo) {
+      inputRef.current?.focus();
+    }
+  }, [replyingTo]);
 
   const handleSend = () => {
     if (!isDisabled) {
@@ -48,12 +60,42 @@ export const MessageComposer = ({
       paddingT-16
       paddingB-32
       paddingH-16>
+      {replyingTo && (
+        <AppView
+          row
+          centerV
+          gap-8
+          marginB-12
+          paddingL-12
+          style={[styles.replyBanner, { borderLeftColor: Colors.accent }]}>
+          <AppView flex-1>
+            <AppText sm bold textColor numberOfLines={1}>
+              {t('messages.replying_to', { name: replyingTo.authorName })}
+            </AppText>
+            <AppText sm regular secondary numberOfLines={2}>
+              {replyingTo.content}
+            </AppText>
+          </AppView>
+          <AppButton
+            padding-4
+            onPress={onCancelReply}
+            accessibilityLabel={t('messages.cancel_reply')}>
+            <AppIcon
+              name="x"
+              set="Feather"
+              size={18}
+              color={Colors.textColor}
+            />
+          </AppButton>
+        </AppView>
+      )}
       <AppView row gap-16 paddingR-8>
         <AppView
           style={[styles.input, { borderColor: Colors.outline }]}
           padding-16
           flex-1>
           <AppTextField
+            ref={inputRef}
             placeholder={t('messages.type_message_placeholder')}
             body2
             containerStyle={{ maxHeight: 120 }}
@@ -80,5 +122,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderRadius: 24,
+  },
+  replyBanner: {
+    borderLeftWidth: 3,
   },
 });
