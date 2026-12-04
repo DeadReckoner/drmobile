@@ -749,7 +749,21 @@
     "no_shared_roadmaps": "No Shared Roadmaps",
     "no_shared_roadmaps_description": "This user hasn't shared any roadmaps with you yet.",
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "reply": "Reply",
+    "you": "You",
+    "replying_to": "Replying to {{name}}",
+    "cancel_reply": "Cancel reply",
+    "close_menu": "Close menu",
+    "reply_preview_hint": "Tap to show the full original message",
+    "original_unavailable": "Original message unavailable",
+    "reactions": {
+      "thumbs_up": "Thumbs up",
+      "heart": "Heart",
+      "laugh": "Laugh",
+      "exclamation": "Exclamation",
+      "question": "Question"
+    }
   },
   "feedback": {
     "title": "Feedback",

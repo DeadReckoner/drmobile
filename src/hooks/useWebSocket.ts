@@ -1,4 +1,5 @@
 import { getWebsocketPath } from '@/store/apis/messagesApi';
+import { WebSocketOutgoingFrameType } from '@/store/apis/types/messagesApi.types';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ interface UseWebSocketOptions {
 }
 
 interface UseWebSocketReturn {
-  sendMessage: (_content: string) => void;
+  sendMessage: (_frame: WebSocketOutgoingFrameType) => void;
   status: WebSocketStatus;
   isConnected: boolean;
 }
@@ -87,9 +88,9 @@ export const useWebSocket = ({
     }
   }, [enabled, threadId, user.access_token, onMessage, onError]);
 
-  const sendMessage = useCallback((content: string) => {
+  const sendMessage = useCallback((frame: WebSocketOutgoingFrameType) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ content }));
+      wsRef.current.send(JSON.stringify(frame));
     }
   }, []);
 
