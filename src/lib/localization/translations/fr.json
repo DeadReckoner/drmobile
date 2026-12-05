@@ -1003,7 +1003,7 @@
     "feature_headline": {
       "active_roadmaps": "Feuilles de route illimitées avec Pro",
       "active_habits": "Habitudes illimitées avec Pro",
-      "roadmap_anchors": "Plus d'ancres avec Pro",
+      "roadmap_anchors": "Les ancres sont une fonctionnalité Pro",
       "habit_anchors": "Les ancres d'habitudes sont une fonctionnalité Pro",
       "ai_generations_per_day": "Feuilles de route IA illimitées avec Pro",
       "custom_reminders": "Les rappels personnalisés sont une fonctionnalité Pro",
@@ -1011,9 +1011,28 @@
       "messaging_reactions": "Les réactions et réponses sont une fonctionnalité Pro",
       "anchor_settings": "Les réglages par ancre sont une fonctionnalité Pro",
       "advanced_stats": "Les statistiques avancées sont une fonctionnalité Pro",
-      "historical_performance": "L'historique des performances est une fonctionnalité Pro"
+      "historical_performance": "L'historique des performances est une fonctionnalité Pro",
+      "ai_roadmaps": "Lancez votre feuille de route IA avec Pro",
+      "plan_import": "L'import d'un plan existant est une fonctionnalité Pro"
     },
     "terms_of_use": "Conditions d'utilisation",
-    "privacy_policy": "Politique de confidentialité"
+    "privacy_policy": "Politique de confidentialité",
+    "trial": {
+      "headline": "Essayez Pro gratuitement",
+      "headline_days": "Essayez Pro gratuitement pendant {{days}} jours",
+      "then_price": "Essai gratuit, puis",
+      "then_price_days": "{{days}} jours gratuits, puis",
+      "cta": "Commencer l'essai gratuit",
+      "cta_days": "Commencer l'essai gratuit de {{days}} jours",
+      "started": "Votre essai gratuit a commencé. Profitez de Pro !",
+      "started_days": "Votre essai gratuit de {{days}} jours a commencé. Profitez de Pro !",
+      "disclaimer": "Rien à payer aujourd'hui. À la fin de l'essai gratuit, vous serez facturé {{price}}{{period}} sauf si vous annulez dans {{store}} au moins 24 heures avant. Nous vous enverrons un rappel 2 jours avant le prélèvement.",
+      "disclaimer_days": "Rien à payer aujourd'hui. Après {{days}} jours, vous serez facturé {{price}}{{period}} sauf si vous annulez dans {{store}} au moins 24 heures avant. Nous vous enverrons un rappel 2 jours avant le prélèvement.",
+      "per_year": "/an",
+      "per_month": "/mois",
+      "store_apple": "les réglages d'abonnement de votre identifiant Apple",
+      "store_google": "les abonnements Google Play"
+    },
+    "preview_only": "Créer et prévisualiser"
   }
 }

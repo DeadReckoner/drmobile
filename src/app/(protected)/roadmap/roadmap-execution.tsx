@@ -24,6 +24,7 @@ import {
   useStartRoadmapMutation,
 } from '@/hooks/roadmap';
 import { useLocalization } from '@/hooks/useLocalization';
+import { usePlanGate } from '@/hooks/usePlanGate';
 import { useRoadmapHighlightController } from '@/hooks/useRoadmapHighlightController';
 import { useRoadmapMenuOptions } from '@/hooks/useRoadmapMenuOptions';
 import { useToast } from '@/hooks/useToast';
@@ -37,7 +38,7 @@ import {
   setDraftRoadmapAction,
 } from '@/store/slices/roadmapDraftSlice';
 import { Animations } from '@/utils/animation.utils';
-import { getApiErrorMessage } from '@/utils/apiErrors.utils';
+import { getApiErrorMessage, isPlanLimitError } from '@/utils/apiErrors.utils';
 import { getAllMilestones, isRoadmapStarted } from '@/utils/roadmap.utils';
 import { storeMilestone } from '@/utils/roadmapTransfer';
 import { router } from 'expo-router';
@@ -100,6 +101,7 @@ const RoadmapExecution = () => {
   );
   const roadmap = data ?? draftRoadmap;
   const { showToast } = useToast();
+  const { gate } = usePlanGate();
   const [createRoadmap, { isLoading: isCreatingRoadmap }] =
     useCreateRoadmapMutation();
   const [startRoadmap, { isLoading: isStartingRoadmap }] =
@@ -279,6 +281,10 @@ const RoadmapExecution = () => {
   };
 
   const onStartRoadmap = async () => {
+    // Building and previewing an AI roadmap is free; running it is Pro
+    // (drmobile#221). The paywall offers the 14-day trial when eligible, and
+    // closing it leaves the roadmap saved and readable.
+    if (roadmap?.type === 'ai_generated' && gate('ai_roadmaps')) return;
     try {
       const finalRoadmap = await startRoadmap(roadmap.roadmap_id).unwrap();
       dispatch(
@@ -293,6 +299,8 @@ const RoadmapExecution = () => {
       });
       router.replace(`/roadmap/roadmap-execution`);
     } catch (error) {
+      // A 402 already opened the paywall; don't stack an error toast on it.
+      if (isPlanLimitError(error)) return;
       showToast({
         type: 'failure',
         message: getApiErrorMessage(error),

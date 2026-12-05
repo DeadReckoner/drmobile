@@ -11,11 +11,12 @@ import { AppURLs } from '@/constants/AppURLs.constants';
 import { useLocalization } from '@/hooks/useLocalization';
 import { useRevenueCat } from '@/hooks/useRevenueCat';
 import { useToast } from '@/hooks/useToast';
+import { useTrialEligibility } from '@/hooks/useTrialEligibility';
 import { AnalyticsEvent, track } from '@/lib/analytics';
 import { FeatureKeyType } from '@/store/types/billing.types';
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { type PurchasesPackage } from 'react-native-purchases';
 import { Colors } from 'react-native-ui-lib';
 
@@ -29,6 +30,7 @@ type PaywallContentProps = {
 export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
   const {
     subscriptions,
+    packages,
     isPurchasing,
     isRestoring,
     purchasePackage,
@@ -43,6 +45,40 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
 
   const [selectedPackage, setSelectedPackage] =
     useState<PurchasesPackage | null>(null);
+
+  const trialOffers = useTrialEligibility(packages);
+
+  // Annual is selected by default (drmobile#221) once plans load, unless the
+  // user already picked one.
+  useEffect(() => {
+    if (selectedPackage || subscriptions.length === 0) return;
+    const annual = subscriptions.find((s) => s.pkg.packageType === 'ANNUAL');
+    setSelectedPackage((annual ?? subscriptions[0]).pkg);
+  }, [subscriptions, selectedPackage]);
+
+  /** The trial on the selected plan, if this user can still get one. */
+  const selectedTrial = selectedPackage
+    ? trialOffers[selectedPackage.identifier]
+    : undefined;
+  const hasAnyTrial = Object.keys(trialOffers).length > 0;
+
+  /**
+   * Each trial string has a "_days" variant used when the store reports the
+   * length in days or weeks, and a generic one otherwise.
+   */
+  const trialText = (
+    key: 'headline' | 'then_price' | 'cta' | 'started' | 'disclaimer',
+    days: number | null,
+    params: Record<string, string> = {},
+  ) =>
+    days
+      ? t(`paywall.trial.${key}_days`, { ...params, days })
+      : t(`paywall.trial.${key}`, params);
+
+  const periodLabel = (pkg: PurchasesPackage) =>
+    pkg.packageType === 'ANNUAL'
+      ? t('paywall.trial.per_year')
+      : t('paywall.trial.per_month');
 
   /**
    * Highlight label for the annual plan. Shows the real savings vs paying
@@ -75,10 +111,13 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
       plan_type: selectedPackage.identifier,
     });
 
+    const startedTrial = !!selectedTrial;
     const success = await purchasePackage(selectedPackage);
     if (success) {
       showToast({
-        message: t('paywall.purchase_success'),
+        message: startedTrial
+          ? trialText('started', selectedTrial.days)
+          : t('paywall.purchase_success'),
         type: 'success',
       });
       router.back();
@@ -135,6 +174,14 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
                   color={Colors.proBadge}
                 />
               </AppView>
+              {hasAnyTrial && (
+                <AppText style={styles.text} textColor body2 semibold>
+                  {trialText(
+                    'headline',
+                    (selectedTrial ?? Object.values(trialOffers)[0]).days,
+                  )}
+                </AppText>
+              )}
               {message ? (
                 <AppText style={styles.text} textColor xsm>
                   {message}
@@ -192,6 +239,14 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
                   badge={
                     item.pkg.packageType === 'ANNUAL' ? annualBadge : undefined
                   }
+                  trialLabel={
+                    trialOffers[item.pkg.identifier]
+                      ? trialText(
+                          'then_price',
+                          trialOffers[item.pkg.identifier].days,
+                        )
+                      : undefined
+                  }
                   subscription={{
                     id: item.pkg.identifier,
                     title: item.pkg.product.title,
@@ -230,11 +285,11 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
               <Loader transparent />
             </AppView>
           ) : (
-            <TranslatedText
-              body1
-              semibold
-              translationKey="paywall.upgrade_to_pro"
-            />
+            <AppText body1 semibold textColor>
+              {selectedTrial
+                ? trialText('cta', selectedTrial.days)
+                : t('paywall.upgrade_to_pro')}
+            </AppText>
           )}
         </AppButton>
         <AppButton
@@ -255,11 +310,25 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
             )}
           </AppView>
         </AppButton>
-        <TranslatedText
-          xsm
-          style={[styles.disclaimer, { color: Colors.grey40 }]}
-          translationKey="paywall.cta_disclaimer"
-        />
+        {selectedTrial && selectedPackage ? (
+          // Store rules: say plainly what is charged, when, and how to cancel.
+          <AppText xsm style={[styles.disclaimer, { color: Colors.grey40 }]}>
+            {trialText('disclaimer', selectedTrial.days, {
+              price: selectedPackage.product.priceString,
+              period: periodLabel(selectedPackage),
+              store:
+                Platform.OS === 'ios'
+                  ? t('paywall.trial.store_apple')
+                  : t('paywall.trial.store_google'),
+            })}
+          </AppText>
+        ) : (
+          <TranslatedText
+            xsm
+            style={[styles.disclaimer, { color: Colors.grey40 }]}
+            translationKey="paywall.cta_disclaimer"
+          />
+        )}
 
         <AppView row center gap-16 paddingT-4>
           <AppButton

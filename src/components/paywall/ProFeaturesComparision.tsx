@@ -53,12 +53,12 @@ export const ProFeaturesComparision = () => {
       },
       {
         label: t('paywall.ai_planning'),
-        free: { type: 'text', value: t('paywall.limited') },
+        free: { type: 'text', value: t('paywall.preview_only') },
         pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
       },
       {
         label: t('paywall.accountability_anchors'),
-        free: { type: 'text', value: '1' },
+        free: { type: 'cross' },
         pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
       },
       {
@@ -77,7 +77,7 @@ export const ProFeaturesComparision = () => {
       },
       {
         label: t('paywall.templates_imports'),
-        free: { type: 'text', value: t('paywall.limited') },
+        free: { type: 'cross' },
         pro: {
           type: 'text',
           value: t('paywall.full_access'),
