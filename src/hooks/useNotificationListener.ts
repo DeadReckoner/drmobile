@@ -111,6 +111,11 @@ export const useNotificationListener = () => {
             params: { milestoneId: data.milestone_id as string },
           });
           break;
+        case 'trial_ending':
+          // Server reminder sent 2 days before the trial converts
+          // (drmobile#221). Settings is where Membership / manage lives.
+          router.navigate('/settings');
+          break;
         default:
           router.navigate('/notifications');
       }

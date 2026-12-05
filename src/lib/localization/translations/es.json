@@ -1003,7 +1003,7 @@
     "feature_headline": {
       "active_roadmaps": "Hojas de ruta ilimitadas con Pro",
       "active_habits": "Hábitos ilimitados con Pro",
-      "roadmap_anchors": "Más anclas con Pro",
+      "roadmap_anchors": "Las anclas son una función Pro",
       "habit_anchors": "Las anclas de hábitos son una función Pro",
       "ai_generations_per_day": "Hojas de ruta con IA ilimitadas con Pro",
       "custom_reminders": "Los recordatorios personalizados son una función Pro",
@@ -1011,9 +1011,28 @@
       "messaging_reactions": "Las reacciones y respuestas son una función Pro",
       "anchor_settings": "Los ajustes por ancla son una función Pro",
       "advanced_stats": "Las estadísticas avanzadas son una función Pro",
-      "historical_performance": "El rendimiento histórico es una función Pro"
+      "historical_performance": "El rendimiento histórico es una función Pro",
+      "ai_roadmaps": "Empieza tu hoja de ruta con IA con Pro",
+      "plan_import": "Importar un plan existente es una función Pro"
     },
     "terms_of_use": "Términos de uso",
-    "privacy_policy": "Política de privacidad"
+    "privacy_policy": "Política de privacidad",
+    "trial": {
+      "headline": "Prueba Pro gratis",
+      "headline_days": "Prueba Pro gratis durante {{days}} días",
+      "then_price": "Prueba gratis, luego",
+      "then_price_days": "{{days}} días gratis, luego",
+      "cta": "Empezar prueba gratis",
+      "cta_days": "Empezar prueba gratis de {{days}} días",
+      "started": "Tu prueba gratis ha comenzado. ¡Disfruta de Pro!",
+      "started_days": "Tu prueba gratis de {{days}} días ha comenzado. ¡Disfruta de Pro!",
+      "disclaimer": "No pagas nada hoy. Cuando termine la prueba gratis se te cobrará {{price}}{{period}} salvo que canceles en {{store}} al menos 24 horas antes. Te enviaremos un recordatorio 2 días antes del cobro.",
+      "disclaimer_days": "No pagas nada hoy. Después de {{days}} días se te cobrará {{price}}{{period}} salvo que canceles en {{store}} al menos 24 horas antes. Te enviaremos un recordatorio 2 días antes del cobro.",
+      "per_year": "/año",
+      "per_month": "/mes",
+      "store_apple": "los ajustes de suscripción de tu ID de Apple",
+      "store_google": "las suscripciones de Google Play"
+    },
+    "preview_only": "Crear y previsualizar"
   }
 }
