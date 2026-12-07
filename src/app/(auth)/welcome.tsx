@@ -7,7 +7,9 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppView } from '@/components/ui';
 import { isIOS } from '@/utils/platform.utils';
+import { useLinkingURL } from 'expo-linking';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Colors } from 'react-native-ui-lib';
 
@@ -16,7 +18,35 @@ import { Colors } from 'react-native-ui-lib';
 // first. Email needs a confirmation round-trip outside the app, so it sits
 // below them and leads to the email sign-up form. Returning email users use the
 // "Log in" link at the bottom.
+
+// Supabase adds these to the link in the "confirm your email" message. The app
+// doesn't read a session out of that link (`detectSessionInUrl` is off), so the
+// user arrives signed out and the next thing they need is Log In.
+const EMAIL_CONFIRMATION_MARKERS = [
+  'type=signup',
+  'access_token=',
+  'token_hash=',
+  'code=',
+];
+
+const isEmailConfirmationLink = (url: string | null): url is string =>
+  !!url && EMAIL_CONFIRMATION_MARKERS.some((marker) => url.includes(marker));
+
+// The opening link stays available for the whole session, so remember the one
+// already acted on. Otherwise signing out later would bounce to Log In again.
+let handledConfirmationUrl: string | null = null;
+
 const Welcome = () => {
+  const openingUrl = useLinkingURL();
+
+  useEffect(() => {
+    if (!isEmailConfirmationLink(openingUrl)) return;
+    if (handledConfirmationUrl === openingUrl) return;
+    handledConfirmationUrl = openingUrl;
+    // Welcome stays underneath, so Back from Log In still returns here.
+    router.navigate('/login');
+  }, [openingUrl]);
+
   return (
     <AppScreen>
       <ScrollView
@@ -35,7 +65,10 @@ const Welcome = () => {
               row
               center
               br30
-              style={[styles.emailButton, { borderColor: Colors.outline }]}
+              // `outline` is about 1.2:1 on the light background, too faint for
+              // the edge of a button. The text colour is clearly visible in
+              // both themes.
+              style={[styles.emailButton, { borderColor: Colors.textColor }]}
               onPress={() => router.navigate('/sign-up')}>
               <TranslatedText
                 style={styles.emailLabel}
