@@ -757,6 +757,7 @@
     "close_menu": "Fermer le menu",
     "reply_preview_hint": "Touchez pour afficher le message original en entier",
     "original_unavailable": "Message original indisponible",
+    "reaction_offline": "Reconnexion en cours. Réessayez votre réaction dans un instant.",
     "reactions": {
       "thumbs_up": "J'aime",
       "heart": "Cœur",

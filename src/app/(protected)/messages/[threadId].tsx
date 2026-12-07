@@ -11,11 +11,15 @@ import { TranslatedText } from '@/components/TranslatedText';
 import { AppView } from '@/components/ui';
 import { useChatWebSocket } from '@/hooks/useChatWebSocket';
 import { useLocalization } from '@/hooks/useLocalization';
+import { useToast } from '@/hooks/useToast';
 import {
   messagesApi,
   useGetThreadMessagesQuery,
 } from '@/store/apis/messagesApi';
-import { MessageType } from '@/store/apis/types/messagesApi.types';
+import {
+  MessageType,
+  ReactionKind,
+} from '@/store/apis/types/messagesApi.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { DateUtils } from '@/utils/date.utils';
@@ -34,6 +38,7 @@ const ThreadDetailsScreen = () => {
       fromRoadmaps?: string;
     }>();
   const { t } = useLocalization();
+  const { showToast } = useToast();
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
 
@@ -56,6 +61,22 @@ const ThreadDetailsScreen = () => {
       threadId: threadId || '',
       enabled: !!threadId,
     });
+
+  // While the socket is down a reaction can't be sent, and it used to vanish
+  // with no explanation. Say so instead.
+  const handleReact = useCallback(
+    (messageId: string, reaction: ReactionKind | null) => {
+      if (!isConnected) {
+        showToast({
+          type: 'warning',
+          message: t('messages.reaction_offline'),
+        });
+        return;
+      }
+      sendReaction(messageId, reaction);
+    },
+    [isConnected, sendReaction, showToast, t],
+  );
 
   const resetThreadUnreadCount = useCallback(() => {
     if (threadId) {
@@ -166,7 +187,7 @@ const ThreadDetailsScreen = () => {
         message={item.data}
         otherUserName={threadName}
         onRetry={retryMessage}
-        onReact={sendReaction}
+        onReact={handleReact}
         onReply={setReplyTarget}
       />
     );

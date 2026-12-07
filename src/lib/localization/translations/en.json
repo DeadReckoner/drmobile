@@ -757,6 +757,7 @@
     "close_menu": "Close menu",
     "reply_preview_hint": "Tap to show the full original message",
     "original_unavailable": "Original message unavailable",
+    "reaction_offline": "Reconnecting. Try your reaction again in a moment.",
     "reactions": {
       "thumbs_up": "Thumbs up",
       "heart": "Heart",
