@@ -37,7 +37,26 @@ export const handleSignout = async (
   } catch {}
 };
 
+/**
+ * True when a request was rejected by plan gating: HTTP 402 with the `feature`
+ * the user ran into. That is exactly the case where the base query opens the
+ * paywall (see `createBaseQueryWithReauth`), so nothing else should report it.
+ */
+export const isPlanLimitError = (error: unknown): boolean => {
+  const apiError = error as
+    { status?: unknown; data?: { feature?: unknown } } | undefined;
+  return apiError?.status === 402 && !!apiError?.data?.feature;
+};
+
+/**
+ * The message to show for a failed request.
+ *
+ * Returns an empty string for plan-limit errors. The paywall is already opening
+ * for those, and `showToast` ignores an empty message, so no call site puts a
+ * red error on top of the upgrade screen.
+ */
 export const getApiErrorMessage = (error: unknown) => {
+  if (isPlanLimitError(error)) return '';
   const apiError = error as ApiError;
   return (
     apiError?.message ||
@@ -46,11 +65,3 @@ export const getApiErrorMessage = (error: unknown) => {
     i18nConfig.t('common.something_went_wrong')
   );
 };
-
-/**
- * True when a request was rejected by plan gating (HTTP 402). The base query
- * already opens the paywall for these, so callers should skip their own
- * failure toast instead of showing an error on top of the upgrade screen.
- */
-export const isPlanLimitError = (error: unknown): boolean =>
-  (error as { status?: unknown } | undefined)?.status === 402;
