@@ -99,7 +99,9 @@ export const MessageBubble = ({
           onPress={hasError ? handlePress : undefined}
           onLongPress={canInteract ? handleLongPress : undefined}
           delayLongPress={300}
-          activeOpacity={hasError || canInteract ? 0.8 : 1}
+          // Only a failed message reacts to a tap (retry). Long-press gives
+          // haptic feedback and opens the menu, so it needs no dimming.
+          activeOpacity={hasError ? 0.8 : 1}
           style={StyleSheet.flatten([
             styles.messageBubble,
             isCurrentUser ? styles.alignEnd : styles.alignStart,
@@ -111,6 +113,7 @@ export const MessageBubble = ({
               replyTo={message.reply_to}
               authorName={replyAuthorName}
               onCurrentUserBubble={isCurrentUser}
+              onLongPress={canInteract ? handleLongPress : undefined}
             />
           )}
           <AppText

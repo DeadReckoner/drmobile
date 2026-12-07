@@ -9,6 +9,8 @@ interface ReplyQuoteProps {
   replyTo: ReplyPreviewType | null | undefined;
   authorName: string;
   onCurrentUserBubble: boolean;
+  /** Same long-press as the bubble around it, so the quote doesn't swallow it. */
+  onLongPress?: () => void;
 }
 
 /**
@@ -19,6 +21,7 @@ export const ReplyQuote = ({
   replyTo,
   authorName,
   onCurrentUserBubble,
+  onLongPress,
 }: ReplyQuoteProps) => {
   const { t } = useLocalization();
   const [expanded, setExpanded] = useState(false);
@@ -28,8 +31,11 @@ export const ReplyQuote = ({
 
   return (
     <AppTouchableOpacity
-      disabled={!replyTo}
-      onPress={() => setExpanded((prev) => !prev)}
+      disabled={!replyTo && !onLongPress}
+      onPress={replyTo ? () => setExpanded((prev) => !prev) : undefined}
+      onLongPress={onLongPress}
+      delayLongPress={300}
+      activeOpacity={replyTo ? 0.8 : 1}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
       accessibilityHint={t('messages.reply_preview_hint')}
@@ -45,9 +51,12 @@ export const ReplyQuote = ({
             : 'rgba(0,0,0,0.06)',
         },
       ]}>
-      <AppText sm bold style={{ color: textColor }} numberOfLines={1}>
-        {authorName}
-      </AppText>
+      {/* Without the original we can't tell who wrote it, so show no name. */}
+      {!!replyTo && (
+        <AppText sm bold style={{ color: textColor }} numberOfLines={1}>
+          {authorName}
+        </AppText>
+      )}
       <AppText
         sm
         regular

@@ -109,7 +109,34 @@ export const useChatWebSocket = ({
         return;
       }
 
-      // Error frames and anything else without a message id are not chat messages.
+      // A bare `{ error }` frame is the server refusing the message we sent
+      // (blocked, reply target gone, save failed). It carries no id, but the
+      // server answers one connection's frames in order, so it belongs to our
+      // oldest message still waiting. Mark that one failed so it can be retried
+      // instead of showing "sending" forever.
+      if ('error' in frame && frame.error && !('message_id' in frame)) {
+        dispatch(
+          messagesApi.util.updateQueryData(
+            'getThreadMessages',
+            threadId,
+            (draft) => {
+              const rejected = draft?.find(
+                (msg) =>
+                  msg.message_id.startsWith('temp-') &&
+                  msg.user_id === currentUserId &&
+                  msg.isPending,
+              );
+              if (rejected) {
+                rejected.isPending = false;
+                rejected.error = 'Send failed';
+              }
+            },
+          ),
+        );
+        return;
+      }
+
+      // Anything else without a message id is not a chat message.
       if (!('message_id' in frame) || !frame.message_id) return;
 
       const { type: _type, ...message } = frame as WebSocketMessageType;
@@ -189,7 +216,7 @@ export const useChatWebSocket = ({
         }),
       );
     },
-    [dispatch, threadId, handleReactionFrame],
+    [dispatch, threadId, handleReactionFrame, currentUserId],
   );
 
   const { sendMessage: wsSendMessage, isConnected } = useWebSocket({

@@ -14,7 +14,11 @@ interface MessageComposerProps {
   disabled?: boolean;
   isLoading?: boolean;
   /** When set, the composer is in reply mode for this message. */
-  replyingTo?: { authorName: string; content: string } | null;
+  replyingTo?: {
+    messageId: string;
+    authorName: string;
+    content: string;
+  } | null;
   onCancelReply?: () => void;
 }
 
@@ -31,11 +35,15 @@ export const MessageComposer = ({
   const isDisabled = !message.trim() || disabled || isLoading;
   const { t } = useLocalization();
 
+  // Focus once per reply target. Keyed on the message id, not the object: the
+  // parent builds a new `replyingTo` on every render, and refocusing on each
+  // one reopens the keyboard whenever a message or reaction arrives.
+  const replyingToMessageId = replyingTo?.messageId;
   useEffect(() => {
-    if (replyingTo) {
+    if (replyingToMessageId) {
       inputRef.current?.focus();
     }
-  }, [replyingTo]);
+  }, [replyingToMessageId]);
 
   const handleSend = () => {
     if (!isDisabled) {

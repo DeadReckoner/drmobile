@@ -261,6 +261,7 @@ const ThreadDetailsScreen = () => {
               replyingTo={
                 replyTarget
                   ? {
+                      messageId: replyTarget.message_id,
                       authorName:
                         replyTarget.user_id === user?.id
                           ? t('messages.you')
