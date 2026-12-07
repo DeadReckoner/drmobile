@@ -991,6 +991,7 @@
     "restore_purchase_success": "Your purchase has been restored",
     "restore_purchase_nothing": "No active purchases found to restore",
     "purchase_success": "You're now a Pro member!",
+    "purchase_confirming": "We're still confirming your purchase. Try again in a moment.",
     "offerings_fetch_error": "Unable to load plans. Please check your connection.",
     "retry": "Retry",
     "continue_with_free": "Continue with Free",

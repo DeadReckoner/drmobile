@@ -991,6 +991,7 @@
     "restore_purchase_success": "Votre achat a été restauré",
     "restore_purchase_nothing": "Aucun achat actif trouvé à restaurer",
     "purchase_success": "Vous êtes maintenant membre Pro !",
+    "purchase_confirming": "Nous confirmons encore votre achat. Réessayez dans un instant.",
     "offerings_fetch_error": "Impossible de charger les plans. Vérifiez votre connexion.",
     "retry": "Réessayer",
     "continue_with_free": "Continuer avec le plan gratuit",
