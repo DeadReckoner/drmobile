@@ -1,5 +1,7 @@
 {
   "authentication": {
+    "welcome_title": "Bienvenue",
+    "welcome_subtitle": "Créez un compte ou connectez-vous pour continuer d’avancer.",
     "login": "Connexion",
     "login_subtitle": "Restez concentré et continuez d’avancer.",
     "your_email": "Votre e-mail",
@@ -20,6 +22,7 @@
     "check_your_email_subtitle": "Vérifiez votre boîte de réception pour continuer. Si vous ne voyez pas l’e-mail, vérifiez votre dossier spam/courrier indésirable.",
     "go_to_login": "Aller à la Connexion",
     "continue_with_google": "Continuer avec Google",
+    "use_email": "Utiliser l’e-mail",
     "send_reset_email": "Envoyer l’e-mail de réinitialisation",
     "reset_password": "Réinitialiser le mot de passe",
     "reset_password_subtitle": "Définissez votre nouveau mot de passe pour retrouver un accès sécurisé à votre compte.",

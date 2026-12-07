@@ -1,5 +1,7 @@
 {
   "authentication": {
+    "welcome_title": "Bienvenido",
+    "welcome_subtitle": "Crea una cuenta o inicia sesión para seguir avanzando.",
     "login": "Iniciar sesión",
     "login_subtitle": "Mantente enfocado y sigue avanzando.",
     "your_email": "Tu correo electrónico",
@@ -20,6 +22,7 @@
     "check_your_email_subtitle": "Revisa tu bandeja de entrada para continuar. Si no ves el correo, revisa tu carpeta de spam/junk.",
     "go_to_login": "Ir a Iniciar sesión",
     "continue_with_google": "Continuar con Google",
+    "use_email": "Usar correo electrónico",
     "send_reset_email": "Enviar correo de restablecimiento",
     "reset_password": "Restablecer contraseña",
     "reset_password_subtitle": "Configura tu nueva contraseña para recuperar el acceso de forma segura a tu cuenta.",
