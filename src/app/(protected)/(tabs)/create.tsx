@@ -20,7 +20,6 @@ import {
   setDraftRoadmapAction,
   setSelectedHabit,
 } from '@/store/slices/roadmapDraftSlice';
-import { FeatureKeyType } from '@/store/types/billing.types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -31,14 +30,8 @@ const Create = () => {
   const aiRoadmapStatus = useAppSelector(selectAIRoadmapCreationStatus);
   const createdRoadmap = useAppSelector(selectCreatedRoadmap);
   const messages = useAppSelector(selectAIRoadmapMessages);
-  const { isAtLimit } = usePlanGate();
+  const { gate } = usePlanGate();
   const [isAIDraftDialogOpen, setIsAIDraftDialogOpen] = useState(false);
-
-  const gate = (feature: FeatureKeyType): boolean => {
-    if (!isAtLimit(feature)) return false;
-    router.navigate({ pathname: '/paywall', params: { feature } });
-    return true;
-  };
 
   const hasUserMessage = messages.some((msg) => msg.type === 'user');
 
@@ -51,7 +44,9 @@ const Create = () => {
     if (hasAIDraftInProgress) {
       setIsAIDraftDialogOpen(true);
     } else {
-      if (gate('active_roadmaps')) return;
+      // Building and previewing an AI roadmap is free (drmobile#221); the
+      // paywall comes at "Start Roadmap". The server still caps free AI
+      // generations per day and answers with a 402 past that.
       router.navigate('/roadmap/create-ai-roadmap');
     }
   };
@@ -89,7 +84,8 @@ const Create = () => {
     router.navigate('/habits/add-edit-habits-task');
   };
   const onImportPlanPress = () => {
-    if (gate('active_roadmaps')) return;
+    // Pro only, and gated before any upload so no AI processing runs.
+    if (gate('plan_import')) return;
     dispatch(resetPlanImportAction());
     router.navigate('/roadmap/import-plan');
   };

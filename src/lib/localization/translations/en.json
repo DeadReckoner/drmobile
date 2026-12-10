@@ -1009,6 +1009,7 @@
     "restore_purchase_success": "Your purchase has been restored",
     "restore_purchase_nothing": "No active purchases found to restore",
     "purchase_success": "You're now a Pro member!",
+    "purchase_confirming": "We're still confirming your purchase. Try again in a moment.",
     "offerings_fetch_error": "Unable to load plans. Please check your connection.",
     "retry": "Retry",
     "continue_with_free": "Continue with Free",
@@ -1021,7 +1022,7 @@
     "feature_headline": {
       "active_roadmaps": "Unlimited roadmaps with Pro",
       "active_habits": "Unlimited habits with Pro",
-      "roadmap_anchors": "More anchors with Pro",
+      "roadmap_anchors": "Anchors are a Pro feature",
       "habit_anchors": "Habit anchors are a Pro feature",
       "ai_generations_per_day": "Unlimited AI roadmaps with Pro",
       "custom_reminders": "Custom reminders are a Pro feature",
@@ -1029,9 +1030,28 @@
       "messaging_reactions": "Reactions & replies are a Pro feature",
       "anchor_settings": "Per-anchor settings are a Pro feature",
       "advanced_stats": "Advanced stats are a Pro feature",
-      "historical_performance": "Historical performance is a Pro feature"
+      "historical_performance": "Historical performance is a Pro feature",
+      "ai_roadmaps": "Start your AI roadmap with Pro",
+      "plan_import": "Importing an existing plan is a Pro feature"
     },
     "terms_of_use": "Terms of Use",
-    "privacy_policy": "Privacy Policy"
+    "privacy_policy": "Privacy Policy",
+    "trial": {
+      "headline": "Try Pro free",
+      "headline_days": "Try Pro free for {{days}} days",
+      "then_price": "Free trial, then",
+      "then_price_days": "{{days}} days free, then",
+      "cta": "Start free trial",
+      "cta_days": "Start {{days}}-day free trial",
+      "started": "Your free trial has started. Enjoy Pro!",
+      "started_days": "Your {{days}}-day free trial has started. Enjoy Pro!",
+      "disclaimer": "Nothing to pay today. When the free trial ends you'll be charged {{price}}{{period}} unless you cancel in {{store}} at least 24 hours before. If notifications are on, we'll remind you 2 days before you're charged.",
+      "disclaimer_days": "Nothing to pay today. After {{days}} days you'll be charged {{price}}{{period}} unless you cancel in {{store}} at least 24 hours before. If notifications are on, we'll remind you 2 days before you're charged.",
+      "per_year": "/year",
+      "per_month": "/month",
+      "store_apple": "your Apple ID subscription settings",
+      "store_google": "Google Play subscriptions"
+    },
+    "preview_only": "Build & preview"
   }
 }

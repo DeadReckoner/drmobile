@@ -15,12 +15,13 @@ import {
 } from '@/hooks/roadmap';
 import { RoadmapType } from '@/hooks/roadmap/types/roadmap.types';
 import { useLocalization } from '@/hooks/useLocalization';
+import { usePlanGate } from '@/hooks/usePlanGate';
 import { useToast } from '@/hooks/useToast';
 import { useGetFriendsQuery } from '@/store/apis/friendsApi';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { selectDraftRoadmap } from '@/store/slices/roadmapDraftSlice';
-import { getApiErrorMessage } from '@/utils/apiErrors.utils';
+import { getApiErrorMessage, isPlanLimitError } from '@/utils/apiErrors.utils';
 import { LegendListRenderItemProps } from '@legendapp/list';
 import { useCallback, useRef, useState } from 'react';
 import { Dimensions, Platform, Share, StyleSheet, View } from 'react-native';
@@ -57,6 +58,7 @@ export const AnchorSelectionModal = ({
 
   const { t } = useLocalization();
   const { showToast } = useToast();
+  const { gate } = usePlanGate();
 
   const [showInviteView, setShowInviteView] = useState(false);
   const hasOpenedInvite = useRef(false);
@@ -77,6 +79,12 @@ export const AnchorSelectionModal = ({
   const onSelectAnchor = useCallback(
     async (friendId: string, friendName: string) => {
       if (!roadmapId) return;
+      // Adding an Anchor to your own roadmap is Pro (drmobile#221). Being an
+      // Anchor for someone else and inviting friends stay free.
+      if (gate('roadmap_anchors')) {
+        setIsAnchorSheetVisible(false);
+        return;
+      }
 
       try {
         await createAnchorRequest({
@@ -90,13 +98,24 @@ export const AnchorSelectionModal = ({
         });
         setIsAnchorSheetVisible(false);
       } catch (error) {
+        if (isPlanLimitError(error)) {
+          setIsAnchorSheetVisible(false);
+          return;
+        }
         showToast({
           type: 'failure',
           message: getApiErrorMessage(error),
         });
       }
     },
-    [roadmapId, createAnchorRequest, showToast, t, setIsAnchorSheetVisible],
+    [
+      roadmapId,
+      createAnchorRequest,
+      showToast,
+      t,
+      setIsAnchorSheetVisible,
+      gate,
+    ],
   );
 
   const onRemoveAnchor = useCallback(async () => {
