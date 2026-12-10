@@ -155,6 +155,7 @@
       "q6_placeholder": "Des parties qui nécessitaient plus d'explications ?",
       "q7_label": "Que faut-il changer pour la suite ?",
       "q7_placeholder": "Préférences pour le prochain jalon, ou changements dans vos priorités…",
+      "rating_label": "Quelle note donneriez-vous à ce jalon dans l’ensemble ? (1 à 10)",
       "submit_button": "Générer le Prochain Jalon",
       "thank_you": "Merci pour vos retours. Génération de votre prochain jalon en cours, cela prend généralement une à deux minutes."
     },

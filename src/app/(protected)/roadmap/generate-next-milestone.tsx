@@ -5,6 +5,7 @@ import { HeaderWithBack } from '@/components/HeaderWithBack';
 import { Composer } from '@/components/roadmap/ai-roamap/Composer';
 import { Message } from '@/components/roadmap/ai-roamap/Message';
 import { NextMilestoneGenerationLoader } from '@/components/roadmap/ai-roamap/NextMilestoneGenerationLoader';
+import { RatingPicker } from '@/components/roadmap/ai-roamap/RatingPicker';
 import { AppView } from '@/components/ui';
 import { useGenerateNextMilestoneMutation } from '@/hooks/roadmap';
 import { MilestoneReviewAnswers } from '@/hooks/roadmap/types/roadmap.types';
@@ -22,6 +23,7 @@ import {
   startSubmittingAction,
 } from '@/store/slices/nextMilestoneGenerationSlice';
 import { Animations } from '@/utils/animation.utils';
+import { maybeRequestStoreReview } from '@/utils/storeReview.utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, StyleSheet } from 'react-native';
@@ -31,7 +33,11 @@ import {
 } from 'react-native-keyboard-controller';
 import { Colors } from 'react-native-ui-lib';
 
-const getReviewPrompts = (t: (_key: TranslationKeysType) => string) => [
+type ReviewPromptId = keyof MilestoneReviewAnswers;
+
+const getReviewPrompts = (
+  t: (_key: TranslationKeysType) => string,
+): { id: ReviewPromptId; question: string }[] => [
   {
     id: 'completionStatus',
     question: t('ai_roadmap.milestone_review.q1_label'),
@@ -51,7 +57,15 @@ const getReviewPrompts = (t: (_key: TranslationKeysType) => string) => [
     question: t('ai_roadmap.milestone_review.q6_label'),
   },
   { id: 'goingForward', question: t('ai_roadmap.milestone_review.q7_label') },
+  // Always last: answered by tapping a number, not by typing.
+  { id: 'rating', question: t('ai_roadmap.milestone_review.rating_label') },
 ];
+
+const toAnswer = (
+  promptId: ReviewPromptId,
+  text: string,
+): Partial<MilestoneReviewAnswers> =>
+  promptId === 'rating' ? { rating: Number(text) } : { [promptId]: text };
 
 const GenerateNextMilestone = () => {
   const { t } = useLocalization();
@@ -154,6 +168,8 @@ const GenerateNextMilestone = () => {
     };
   }, []);
 
+  const isRatingPrompt = PROMPTS[currentPromptIndex]?.id === 'rating';
+
   const handleUserSubmit = (message: string) => {
     if (!message.trim() || isTyping || !isConversationRunning) return;
 
@@ -163,10 +179,15 @@ const GenerateNextMilestone = () => {
       ...prev,
       { id: `user-${prompt.id}`, type: 'user', content: message.trim() },
     ]);
-    setFormData((prev) => ({ ...prev, [prompt.id]: message.trim() }));
+    setFormData((prev) => ({
+      ...prev,
+      ...toAnswer(prompt.id, message.trim()),
+    }));
 
     if (currentPromptIndex + 1 < PROMPTS.length) {
       setCurrentPromptIndex((prev) => prev + 1);
+      // The rating is answered with buttons, so get the keyboard out of the way.
+      if (PROMPTS[currentPromptIndex + 1].id === 'rating') Keyboard.dismiss();
     } else {
       setIsConversationRunning(false);
       submitTimeoutRef.current = setTimeout(() => {
@@ -183,7 +204,7 @@ const GenerateNextMilestone = () => {
 
         const allFormData: MilestoneReviewAnswers = {
           ...formData,
-          [prompt.id]: message.trim(),
+          ...toAnswer(prompt.id, message.trim()),
         };
         handleApiCall(allFormData);
       }, 500);
@@ -218,6 +239,11 @@ const GenerateNextMilestone = () => {
       }).unwrap();
 
       dispatch(startGeneratingAction(jobResponse));
+
+      // Only once the job has started, so the popup never shows on an error.
+      // Generation runs on the server and is not affected by what the user
+      // does with the popup.
+      void maybeRequestStoreReview(review.rating);
     } catch {
       dispatch(resetMilestoneGenerationAction());
       setIsConversationRunning(true);
@@ -291,12 +317,19 @@ const GenerateNextMilestone = () => {
           />
         </AppView>
       </KeyboardGestureArea>
-      <KeyboardAvoidingView behavior="padding">
-        <Composer
+      {isRatingPrompt ? (
+        <RatingPicker
           disabled={!isConversationRunning || isTyping}
-          onSend={handleUserSubmit}
+          onSelect={(rating) => handleUserSubmit(String(rating))}
         />
-      </KeyboardAvoidingView>
+      ) : (
+        <KeyboardAvoidingView behavior="padding">
+          <Composer
+            disabled={!isConversationRunning || isTyping}
+            onSend={handleUserSubmit}
+          />
+        </KeyboardAvoidingView>
+      )}
     </AppScreen>
   );
 };

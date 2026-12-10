@@ -191,6 +191,8 @@ export interface MilestoneReviewAnswers {
   paceFeedback?: string;
   clarityFeedback?: string;
   goingForward?: string;
+  /** Overall milestone rating, 1 to 10, tapped at the end of the chat. */
+  rating?: number;
 }
 
 export interface GenerateNextMilestoneRequest {
