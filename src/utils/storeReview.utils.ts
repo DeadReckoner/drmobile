@@ -2,18 +2,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
 import * as StoreReview from 'expo-store-review';
 
+import { STORE_REVIEW_LAST_PROMPTED_KEY } from './storage.utils';
+
 /**
  * When to show the native "rate this app" sheet.
  *
  * Only after a milestone the user rated highly, only once they have had the
- * app for a few days, and at most once every 90 days on this device. Apple and
+ * app for a few days, and at most once every 90 days on this device (the date
+ * is kept through sign-out, see clearStorageOnSignout). Apple and
  * Google also rate-limit the sheet themselves, so a call here may show nothing.
  * That is expected and is not an error.
  */
 export const STORE_REVIEW_MIN_RATING = 8;
 const MIN_INSTALL_AGE_MS = 3 * 24 * 60 * 60 * 1000;
 const COOLDOWN_MS = 90 * 24 * 60 * 60 * 1000;
-const LAST_PROMPTED_KEY = '@dr/store_review_last_prompted_at';
 
 const hasInstallAge = async (now: number): Promise<boolean> => {
   try {
@@ -27,7 +29,7 @@ const hasInstallAge = async (now: number): Promise<boolean> => {
 };
 
 const isOutsideCooldown = async (now: number): Promise<boolean> => {
-  const stored = await AsyncStorage.getItem(LAST_PROMPTED_KEY);
+  const stored = await AsyncStorage.getItem(STORE_REVIEW_LAST_PROMPTED_KEY);
   if (!stored) return true;
   const lastPromptedAt = Number(stored);
   if (!Number.isFinite(lastPromptedAt)) return true;
@@ -53,7 +55,7 @@ export const maybeRequestStoreReview = async (
 
     // Record the attempt before asking, so a crash or a dismissed sheet still
     // counts toward the 90 days.
-    await AsyncStorage.setItem(LAST_PROMPTED_KEY, String(now));
+    await AsyncStorage.setItem(STORE_REVIEW_LAST_PROMPTED_KEY, String(now));
     await StoreReview.requestReview();
     return true;
   } catch {

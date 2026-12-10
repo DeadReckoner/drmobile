@@ -186,10 +186,19 @@ const GenerateNextMilestone = () => {
 
   const currentPrompt = PROMPTS[currentPromptIndex];
   const isRatingStep = currentPrompt?.id === RATING_PROMPT_ID;
+  // The question is posted a moment after the previous answer and then
+  // "typed" out. Until it has finished, a tap must not count as an answer:
+  // the rating buttons take the place of the send button, so a double tap on
+  // send would otherwise submit a rating the user never chose.
+  const isCurrentQuestionShown = messages.some(
+    (m) => m.id === `system-${currentPromptIndex}` && !m.isTyping,
+  );
 
   const handleUserSubmit = (message: string) => {
     const answer = message.trim();
     if (!answer || isTyping || !isConversationRunning || !currentPrompt) return;
+    if (currentPrompt.id === RATING_PROMPT_ID && !isCurrentQuestionShown)
+      return;
 
     setMessages((prev) => [
       ...prev,
@@ -367,7 +376,9 @@ const GenerateNextMilestone = () => {
       <KeyboardAvoidingView behavior="padding">
         {isRatingStep ? (
           <RatingPicker
-            disabled={!isConversationRunning || isTyping}
+            disabled={
+              !isConversationRunning || isTyping || !isCurrentQuestionShown
+            }
             onSelect={(rating) => handleUserSubmit(String(rating))}
           />
         ) : (

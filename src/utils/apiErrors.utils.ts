@@ -8,10 +8,11 @@ import { resetBillingSlice } from '@/store/slices/billingSlice';
 import { resetDraftAction } from '@/store/slices/roadmapDraftSlice';
 import { resetSettingsSlice } from '@/store/slices/settingsSlice';
 import { AppDispatchType, RootStateType } from '@/store/types/store.types';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Action, ThunkDispatch } from '@reduxjs/toolkit';
 import * as Sentry from '@sentry/react-native';
 import { Persistor } from 'redux-persist';
+
+import { clearStorageOnSignout } from './storage.utils';
 
 export const handleSignout = async (
   dispatch: ThunkDispatch<RootStateType, AppDispatchType, Action>,
@@ -26,14 +27,9 @@ export const handleSignout = async (
     dispatch(api.util.resetApiState());
 
     Sentry.setUser(null);
-    const appleUserName = await AsyncStorage.getItem('@apple_user_name');
-    await AsyncStorage.clear();
+    await clearStorageOnSignout();
     await persistedStore.purge();
     await logoutRevenueCat();
-
-    if (appleUserName) {
-      await AsyncStorage.setItem('@apple_user_name', appleUserName);
-    }
   } catch {}
 };
 
