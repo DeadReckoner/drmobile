@@ -5,11 +5,13 @@ import { HeaderWithBack } from '@/components/HeaderWithBack';
 import { Composer } from '@/components/roadmap/ai-roamap/Composer';
 import { Message } from '@/components/roadmap/ai-roamap/Message';
 import { NextMilestoneGenerationLoader } from '@/components/roadmap/ai-roamap/NextMilestoneGenerationLoader';
+import { RatingPicker } from '@/components/roadmap/ai-roamap/RatingPicker';
 import { AppView } from '@/components/ui';
 import { useGenerateNextMilestoneMutation } from '@/hooks/roadmap';
 import { MilestoneReviewAnswers } from '@/hooks/roadmap/types/roadmap.types';
 import { useLocalization } from '@/hooks/useLocalization';
 import { useToast } from '@/hooks/useToast';
+import { AnalyticsEvent, track } from '@/lib/analytics';
 import { TranslationKeysType } from '@/lib/localization/types/i18n.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import { MessageItem } from '@/store/slices/aiRoadmapCreationSlice';
@@ -22,6 +24,7 @@ import {
   startSubmittingAction,
 } from '@/store/slices/nextMilestoneGenerationSlice';
 import { Animations } from '@/utils/animation.utils';
+import { maybeRequestStoreReview } from '@/utils/storeReview.utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, StyleSheet } from 'react-native';
@@ -31,7 +34,24 @@ import {
 } from 'react-native-keyboard-controller';
 import { Colors } from 'react-native-ui-lib';
 
-const getReviewPrompts = (t: (_key: TranslationKeysType) => string) => [
+/**
+ * The last question is answered by tapping a number rather than typing. Its
+ * answer is not sent to the milestone generator; it is tracked as an analytics
+ * event and decides whether to ask for an App Store review.
+ */
+const RATING_PROMPT_ID = 'milestoneRating';
+
+/** Wait for the generation loader to be on screen before asking for a review. */
+const STORE_REVIEW_DELAY_MS = 1500;
+
+type ReviewPrompt = {
+  id: keyof MilestoneReviewAnswers | typeof RATING_PROMPT_ID;
+  question: string;
+};
+
+const getReviewPrompts = (
+  t: (_key: TranslationKeysType) => string,
+): ReviewPrompt[] => [
   {
     id: 'completionStatus',
     question: t('ai_roadmap.milestone_review.q1_label'),
@@ -51,6 +71,10 @@ const getReviewPrompts = (t: (_key: TranslationKeysType) => string) => [
     question: t('ai_roadmap.milestone_review.q6_label'),
   },
   { id: 'goingForward', question: t('ai_roadmap.milestone_review.q7_label') },
+  {
+    id: RATING_PROMPT_ID,
+    question: t('ai_roadmap.milestone_review.rating_label'),
+  },
 ];
 
 const GenerateNextMilestone = () => {
@@ -78,6 +102,10 @@ const GenerateNextMilestone = () => {
   const flatListRef = useRef<FlatList>(null);
   const hasStartedPrompt = useRef<Set<number>>(new Set());
   const submitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const storeReviewTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hasTrackedRatingRef = useRef(false);
+  const generationStatusRef = useRef(generationStatus);
+  generationStatusRef.current = generationStatus;
 
   const [generateNextMilestone] = useGenerateNextMilestoneMutation();
 
@@ -151,46 +179,99 @@ const GenerateNextMilestone = () => {
   useEffect(() => {
     return () => {
       if (submitTimeoutRef.current) clearTimeout(submitTimeoutRef.current);
+      if (storeReviewTimeoutRef.current)
+        clearTimeout(storeReviewTimeoutRef.current);
     };
   }, []);
 
-  const handleUserSubmit = (message: string) => {
-    if (!message.trim() || isTyping || !isConversationRunning) return;
+  const currentPrompt = PROMPTS[currentPromptIndex];
+  const isRatingStep = currentPrompt?.id === RATING_PROMPT_ID;
+  // The question is posted a moment after the previous answer and then
+  // "typed" out. Until it has finished, a tap must not count as an answer:
+  // the rating buttons take the place of the send button, so a double tap on
+  // send would otherwise submit a rating the user never chose.
+  const isCurrentQuestionShown = messages.some(
+    (m) => m.id === `system-${currentPromptIndex}` && !m.isTyping,
+  );
 
-    const prompt = PROMPTS[currentPromptIndex];
+  const handleUserSubmit = (message: string) => {
+    const answer = message.trim();
+    if (!answer || isTyping || !isConversationRunning || !currentPrompt) return;
+    if (currentPrompt.id === RATING_PROMPT_ID && !isCurrentQuestionShown)
+      return;
 
     setMessages((prev) => [
       ...prev,
-      { id: `user-${prompt.id}`, type: 'user', content: message.trim() },
+      // A retry after a failed submit answers the rating again, so the id
+      // must not repeat.
+      {
+        id: `user-${currentPrompt.id}-${prev.length}`,
+        type: 'user',
+        content: answer,
+      },
     ]);
-    setFormData((prev) => ({ ...prev, [prompt.id]: message.trim() }));
 
-    if (currentPromptIndex + 1 < PROMPTS.length) {
-      setCurrentPromptIndex((prev) => prev + 1);
-    } else {
-      setIsConversationRunning(false);
-      submitTimeoutRef.current = setTimeout(() => {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: 'thank-you',
-            type: 'system',
-            content: t('ai_roadmap.milestone_review.thank_you'),
-            isTyping: true,
-          },
-        ]);
-        Keyboard.dismiss();
-
-        const allFormData: MilestoneReviewAnswers = {
-          ...formData,
-          [prompt.id]: message.trim(),
-        };
-        handleApiCall(allFormData);
-      }, 500);
+    if (currentPrompt.id === RATING_PROMPT_ID) {
+      submitReview(Number(answer));
+      return;
     }
+
+    setFormData((prev) => ({ ...prev, [currentPrompt.id]: answer }));
+    // The rating is tapped, not typed, so put the keyboard away for it.
+    if (PROMPTS[currentPromptIndex + 1]?.id === RATING_PROMPT_ID) {
+      Keyboard.dismiss();
+    }
+    setCurrentPromptIndex((prev) => prev + 1);
   };
 
-  const handleApiCall = async (review: MilestoneReviewAnswers) => {
+  const submitReview = (rating: number) => {
+    setIsConversationRunning(false);
+
+    // Track once per screen, even if the user has to retry the submit.
+    if (!hasTrackedRatingRef.current) {
+      hasTrackedRatingRef.current = true;
+      track(AnalyticsEvent.MilestoneRated, {
+        milestone_id: params.milestoneId,
+        roadmap_id: roadmap.roadmap_id,
+        rating,
+      });
+    }
+
+    submitTimeoutRef.current = setTimeout(() => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `thank-you-${prev.length}`,
+          type: 'system',
+          content: t('ai_roadmap.milestone_review.thank_you'),
+          isTyping: true,
+        },
+      ]);
+      Keyboard.dismiss();
+
+      handleApiCall(formData, rating);
+    }, 500);
+  };
+
+  /**
+   * Asks for an App Store review once the next milestone has started
+   * generating. Never awaited, so generation carries on whatever the user
+   * does with the sheet. Skipped if generation has already failed.
+   */
+  const scheduleStoreReview = (rating: number) => {
+    if (storeReviewTimeoutRef.current)
+      clearTimeout(storeReviewTimeoutRef.current);
+    storeReviewTimeoutRef.current = setTimeout(() => {
+      storeReviewTimeoutRef.current = null;
+      if (generationStatusRef.current === 'error') return;
+      void maybeRequestStoreReview(rating);
+    }, STORE_REVIEW_DELAY_MS);
+  };
+
+  const handleApiCall = async (
+    review: MilestoneReviewAnswers,
+    rating: number,
+  ) => {
     if (!params.milestoneId || !roadmap.roadmap_id) return;
 
     dispatch(
@@ -218,6 +299,7 @@ const GenerateNextMilestone = () => {
       }).unwrap();
 
       dispatch(startGeneratingAction(jobResponse));
+      scheduleStoreReview(rating);
     } catch {
       dispatch(resetMilestoneGenerationAction());
       setIsConversationRunning(true);
@@ -292,10 +374,19 @@ const GenerateNextMilestone = () => {
         </AppView>
       </KeyboardGestureArea>
       <KeyboardAvoidingView behavior="padding">
-        <Composer
-          disabled={!isConversationRunning || isTyping}
-          onSend={handleUserSubmit}
-        />
+        {isRatingStep ? (
+          <RatingPicker
+            disabled={
+              !isConversationRunning || isTyping || !isCurrentQuestionShown
+            }
+            onSelect={(rating) => handleUserSubmit(String(rating))}
+          />
+        ) : (
+          <Composer
+            disabled={!isConversationRunning || isTyping}
+            onSend={handleUserSubmit}
+          />
+        )}
       </KeyboardAvoidingView>
     </AppScreen>
   );

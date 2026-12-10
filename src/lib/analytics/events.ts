@@ -35,6 +35,12 @@ export const AnalyticsEvent = Object.freeze({
 
   PaywallViewed: 'paywall_viewed',
   CheckoutStarted: 'checkout_started',
+
+  /**
+   * The 1 to 10 answer at the end of the milestone feedback chat. Client-only:
+   * it is the user's opinion, not a state change the server can observe.
+   */
+  MilestoneRated: 'milestone_rated',
 } as const);
 
 export type AnalyticsEventName =
@@ -52,6 +58,7 @@ export type AnalyticsProperties = Partial<
   Record<
     | 'goal_id'
     | 'roadmap_id'
+    | 'milestone_id'
     | 'work_item_id'
     | 'occurrence_id'
     | 'item_type'
@@ -66,7 +73,8 @@ export type AnalyticsProperties = Partial<
     | 'step'
     | 'step_index'
     | 'reason'
-    | 'count',
+    | 'count'
+    | 'rating',
     string | number | boolean
   >
 >;
