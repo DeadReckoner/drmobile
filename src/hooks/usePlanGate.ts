@@ -1,3 +1,4 @@
+import { RoadmapType } from '@/hooks/roadmap/types/roadmap.types';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import {
   selectBillingLimits,
@@ -113,6 +114,37 @@ export const usePlanGate = () => {
     [isAtLimit],
   );
 
+  /**
+   * Opens the paywall when carrying on with this started AI roadmap needs
+   * Pro, which is the case for someone whose trial or subscription has ended.
+   * Returns `true` when the paywall was opened.
+   *
+   * The server decides this (402 `ai_roadmaps`); checking here only saves the
+   * user from filling in a form first. So it blocks only when the server has
+   * said the roadmap is not `legacy_free`. A roadmap without that field falls
+   * through to the server, so a legacy roadmap is never blocked by mistake.
+   *
+   * It also does nothing until `/billing/status` has loaded. Before that the
+   * plan reads as "free" for everyone (after sign-in, or when the request
+   * failed), and a Pro or trial user must not be shown the paywall.
+   */
+  const gateAIRoadmapRun = useCallback(
+    (
+      roadmap?: Pick<RoadmapType, 'type' | 'start_date' | 'legacy_free'> | null,
+    ): boolean => {
+      if (
+        !limits ||
+        !roadmap ||
+        roadmap.type !== 'ai_generated' ||
+        !roadmap.start_date ||
+        roadmap.legacy_free !== false
+      )
+        return false;
+      return gate('ai_roadmaps');
+    },
+    [gate, limits],
+  );
+
   return useMemo(
     () => ({
       isPro,
@@ -122,7 +154,17 @@ export const usePlanGate = () => {
       isAtLimit,
       remaining,
       gate,
+      gateAIRoadmapRun,
     }),
-    [isPro, getLimit, getUsage, isUnlimited, isAtLimit, remaining, gate],
+    [
+      isPro,
+      getLimit,
+      getUsage,
+      isUnlimited,
+      isAtLimit,
+      remaining,
+      gate,
+      gateAIRoadmapRun,
+    ],
   );
 };

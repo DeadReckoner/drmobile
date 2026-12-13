@@ -99,6 +99,12 @@ export interface RoadmapType {
   daysRemainingTillNextMilestone?: number;
 
   type?: 'custom_made' | 'ai_generated';
+  /**
+   * Set by the server (drserver#130): this roadmap was running before Pro
+   * gating shipped and keeps the old free rules. Missing on a roadmap that
+   * was loaded before the server sent it.
+   */
+  legacy_free?: boolean;
   phases?: Phase[];
 
   job_id?: string;

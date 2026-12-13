@@ -15,6 +15,7 @@ import { AppText, AppView } from '@/components/ui';
 import { useGetRoadmapByIdQuery } from '@/hooks/roadmap';
 import { TaskType } from '@/hooks/roadmap/types/roadmap.types';
 import { useLocalization } from '@/hooks/useLocalization';
+import { usePlanGate } from '@/hooks/usePlanGate';
 import { useScrollToCurrentIndex } from '@/hooks/useScrollToCurrentItem';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import {
@@ -45,6 +46,7 @@ const PhaseMilestonesTasks = () => {
   }>();
   const { t } = useLocalization();
   const dispatch = useAppDispatch();
+  const { gateAIRoadmapRun } = usePlanGate();
   const roadmapId = useAppSelector(
     (state) => state.roadmapDraft.roadmap.roadmap_id,
   );
@@ -188,6 +190,8 @@ const PhaseMilestonesTasks = () => {
           <AppView center style={styles.bottomBannerContainer}>
             <AppButton
               onPress={() => {
+                // Ask for Pro before the review questions, not after them.
+                if (gateAIRoadmapRun(roadmapData)) return;
                 router.navigate({
                   pathname: '/roadmap/generate-next-milestone',
                   params: {
