@@ -23,7 +23,10 @@ import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { Animations } from '@/utils/animation.utils';
 import { DateUtils } from '@/utils/date.utils';
-import { findOngoingMilestone } from '@/utils/roadmap.utils';
+import {
+  calculateRoadmapProgress,
+  findOngoingMilestone,
+} from '@/utils/roadmap.utils';
 import {
   consumeRoadmap,
   storeRoadmap,
@@ -55,6 +58,12 @@ const ReadonlyRoadmapDetails = () => {
     }
   });
   const [firstTabSelected, setFirstTabSelected] = useState(true);
+  // Friends' and anchored roadmaps come from endpoints that do not fill in
+  // `progress`, so work it out here instead of reading the field.
+  const roadmapProgress = useMemo(
+    () => (finalRoadmap ? calculateRoadmapProgress(finalRoadmap) : 0),
+    [finalRoadmap],
+  );
   const isAnchor = !!user?.id && user.id === finalRoadmap?.anchor_id;
 
   const currentMilestone = useMemo<MilestoneType | null>(() => {
@@ -181,11 +190,11 @@ const ReadonlyRoadmapDetails = () => {
                         { backgroundColor: Colors.outline },
                       ]}
                       fullWidth
-                      progress={finalRoadmap.progress || 0}
+                      progress={roadmapProgress}
                       progressColor={Colors.primary}
                     />
                     <AppText body1 light textColor>
-                      {finalRoadmap.progress || 0}%
+                      {roadmapProgress}%
                     </AppText>
                   </AppView>
                   {currentMilestone && (
