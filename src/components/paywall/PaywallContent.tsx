@@ -1,7 +1,6 @@
 import { AppButton } from '@/components/AppButton';
 import { AppIcon } from '@/components/AppIcon';
 import { AppScreen } from '@/components/AppScreen';
-import { Divider } from '@/components/Divider';
 import { Loader } from '@/components/Loader';
 import { ProFeaturesComparision } from '@/components/paywall/ProFeaturesComparision';
 import { SubscriptionItem } from '@/components/paywall/SubscriptionItem';
@@ -13,21 +12,56 @@ import { useRevenueCat } from '@/hooks/useRevenueCat';
 import { useToast } from '@/hooks/useToast';
 import { useTrialEligibility } from '@/hooks/useTrialEligibility';
 import { AnalyticsEvent, track } from '@/lib/analytics';
+import { TranslationKeysType } from '@/lib/localization/types/i18n.types';
 import { FeatureKeyType } from '@/store/types/billing.types';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet } from 'react-native';
+import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { type PurchasesPackage } from 'react-native-purchases';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from 'react-native-ui-lib';
 
 type PaywallContentProps = {
-  /** When opened by the 402 interceptor, the feature the user hit. Drives the headline. */
+  /** The upgrade point that opened the paywall. None means Settings. */
   feature?: FeatureKeyType;
-  /** Server-provided message from the 402 body — shown as the subtitle when present. */
+  /** Server-provided message from the 402 body. */
   message?: string;
+  /** Roadmap goal when opened from "Start Roadmap" (`ai_roadmaps`). */
+  goal?: string;
 };
 
-export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
+/**
+ * Entry points with their own headline + subline (drmobile#222). Features not
+ * listed here fall back to `paywall.feature_headline.<feature>`.
+ */
+const ENTRY_COPY: Partial<
+  Record<
+    FeatureKeyType,
+    'roadmap_anchors' | 'plan_import' | 'active_roadmaps' | 'active_habits'
+  >
+> = {
+  roadmap_anchors: 'roadmap_anchors',
+  habit_anchors: 'roadmap_anchors',
+  plan_import: 'plan_import',
+  active_roadmaps: 'active_roadmaps',
+  active_habits: 'active_habits',
+};
+
+/** How many days before the charge the server sends the trial reminder (drmobile#221). */
+const REMINDER_DAYS_BEFORE_CHARGE = 2;
+
+const BENEFITS: TranslationKeysType[] = [
+  'paywall.benefits.daily_tasks',
+  'paywall.benefits.anchors',
+  'paywall.benefits.weekly_review',
+  'paywall.benefits.reminders',
+];
+
+export const PaywallContent = ({
+  feature,
+  message,
+  goal: goalParam,
+}: PaywallContentProps) => {
   const {
     subscriptions,
     packages,
@@ -42,47 +76,51 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
 
   const { showToast } = useToast();
   const { t } = useLocalization();
+  const insets = useSafeAreaInsets();
 
   const [selectedPackage, setSelectedPackage] =
     useState<PurchasesPackage | null>(null);
+  const [isCompareVisible, setIsCompareVisible] = useState(false);
 
-  const trialOffers = useTrialEligibility(packages);
+  const { offers: trialOffers, isChecking: isCheckingTrial } =
+    useTrialEligibility(packages);
 
-  // Annual is selected by default (drmobile#221) once plans load, unless the
-  // user already picked one.
+  /** Annual first, then monthly. */
+  const plans = useMemo(
+    () =>
+      [...subscriptions].sort(
+        (a, b) =>
+          Number(b.pkg.packageType === 'ANNUAL') -
+          Number(a.pkg.packageType === 'ANNUAL'),
+      ),
+    [subscriptions],
+  );
+
+  // Annual is selected by default once plans load, unless the user already
+  // picked one.
   useEffect(() => {
-    if (selectedPackage || subscriptions.length === 0) return;
-    const annual = subscriptions.find((s) => s.pkg.packageType === 'ANNUAL');
-    setSelectedPackage((annual ?? subscriptions[0]).pkg);
-  }, [subscriptions, selectedPackage]);
+    if (selectedPackage || plans.length === 0) return;
+    setSelectedPackage(plans[0].pkg);
+  }, [plans, selectedPackage]);
+
+  /** Plans and trial eligibility are both known, so wording won't change. */
+  const isReady = plans.length > 0 && !isCheckingTrial;
 
   /** The trial on the selected plan, if this user can still get one. */
-  const selectedTrial = selectedPackage
-    ? trialOffers[selectedPackage.identifier]
-    : undefined;
-  const hasAnyTrial = Object.keys(trialOffers).length > 0;
+  const selectedTrial =
+    isReady && selectedPackage
+      ? trialOffers[selectedPackage.identifier]
+      : undefined;
+  const trialDays = selectedTrial?.days ?? null;
 
-  /**
-   * Each trial string has a "_days" variant used when the store reports the
-   * length in days or weeks, and a generic one otherwise.
-   */
-  const trialText = (
-    key: 'headline' | 'then_price' | 'cta' | 'started' | 'disclaimer',
-    days: number | null,
-    params: Record<string, string> = {},
-  ) =>
-    days
-      ? t(`paywall.trial.${key}_days`, { ...params, days })
-      : t(`paywall.trial.${key}`, params);
-
-  const periodLabel = (pkg: PurchasesPackage) =>
+  const pricePerPeriod = (pkg: PurchasesPackage) =>
     pkg.packageType === 'ANNUAL'
-      ? t('paywall.trial.per_year')
-      : t('paywall.trial.per_month');
+      ? t('paywall.plans.per_year', { price: pkg.product.priceString })
+      : t('paywall.plans.per_month', { price: pkg.product.priceString });
 
   /**
-   * Highlight label for the annual plan. Shows the real savings vs paying
-   * monthly for a year when both prices are available, otherwise "Best Value".
+   * "Save N%" on the annual plan: annual vs paying monthly for a year, from
+   * the store's localized prices, rounded to the nearest whole percent.
    */
   const annualBadge = useMemo(() => {
     const monthly = subscriptions.find((s) => s.pkg.packageType === 'MONTHLY')
@@ -93,8 +131,58 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
       const percent = Math.round((1 - annual / (monthly * 12)) * 100);
       if (percent > 0) return t('paywall.save_percent', { percent });
     }
-    return t('paywall.best_value');
+    return undefined;
   }, [subscriptions, t]);
+
+  // Only the "Start Roadmap" gate passes a goal. A 402 from the server
+  // carries none, and it can come from any AI roadmap (a task, a milestone),
+  // so there is no safe way to guess which goal it was about: those get the
+  // generic headline instead.
+  const goal = goalParam?.trim() || undefined;
+  const hasGoalHeadline = feature === 'ai_roadmaps' && !!goal;
+
+  const { headline, subline } = useMemo((): {
+    headline: string;
+    subline?: string;
+  } => {
+    if (feature === 'ai_roadmaps') {
+      let roadmapSubline: string | undefined;
+      if (isReady) {
+        if (!selectedTrial) {
+          roadmapSubline = t('paywall.headlines.roadmap_built');
+        } else if (trialDays) {
+          roadmapSubline = t('paywall.headlines.roadmap_built_trial_days', {
+            days: trialDays,
+          });
+        } else {
+          roadmapSubline = t('paywall.headlines.roadmap_built_trial');
+        }
+      }
+      return {
+        headline: goal
+          ? t('paywall.headlines.start_goal', { goal })
+          : t('paywall.headlines.ai_roadmaps'),
+        subline: roadmapSubline,
+      };
+    }
+    if (!feature) {
+      return {
+        headline: t('paywall.headlines.settings'),
+        subline: t('paywall.headlines.settings_sub'),
+      };
+    }
+    const entry = ENTRY_COPY[feature];
+    if (entry) {
+      return {
+        headline: t(`paywall.headlines.${entry}`),
+        subline: t(`paywall.headlines.${entry}_sub`),
+      };
+    }
+    return {
+      headline: t(`paywall.feature_headline.${feature}`),
+      subline: message || undefined,
+    };
+  }, [feature, goal, isReady, selectedTrial, trialDays, message, t]);
 
   const handleClose = () => {
     router.back();
@@ -116,7 +204,9 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
     if (success) {
       showToast({
         message: startedTrial
-          ? trialText('started', selectedTrial.days)
+          ? trialDays
+            ? t('paywall.trial.started_days', { days: trialDays })
+            : t('paywall.trial.started')
           : t('paywall.purchase_success'),
         type: 'success',
       });
@@ -140,258 +230,337 @@ export const PaywallContent = ({ feature, message }: PaywallContentProps) => {
     router.back();
   };
 
-  const handleSelectPackage = (pkg: PurchasesPackage) => () => {
-    setSelectedPackage(pkg);
-  };
+  const openWebPage = (url: string) => () =>
+    router.navigate({ pathname: '/webview-page', params: { url } });
+
+  const ctaLabel = selectedTrial
+    ? trialDays
+      ? t('paywall.cta_trial_days', { days: trialDays })
+      : t('paywall.cta_trial')
+    : t('paywall.upgrade_to_pro');
+
+  /** The one line under the button. Updates with the selected plan. */
+  const priceLine = (() => {
+    if (!isReady || !selectedPackage) return null;
+    const price = pricePerPeriod(selectedPackage);
+    if (!selectedTrial) return price;
+    return trialDays
+      ? t('paywall.trial_line_days', { days: trialDays, price })
+      : t('paywall.trial_line', { price });
+  })();
+
+  const timeline = (() => {
+    if (!selectedTrial || !selectedPackage) return null;
+    const price = selectedPackage.product.priceString;
+    const remindDay =
+      trialDays && trialDays > REMINDER_DAYS_BEFORE_CHARGE
+        ? trialDays - REMINDER_DAYS_BEFORE_CHARGE
+        : null;
+    return [
+      {
+        key: 'today',
+        label: t('paywall.timeline.today'),
+        text: t('paywall.timeline.free'),
+      },
+      {
+        key: 'remind',
+        label: remindDay
+          ? t('paywall.timeline.day', { day: remindDay })
+          : t('paywall.timeline.remind_generic'),
+        text: t('paywall.timeline.remind'),
+      },
+      {
+        key: 'charge',
+        label: trialDays
+          ? t('paywall.timeline.day', { day: trialDays })
+          : t('paywall.timeline.charge_generic'),
+        text: t('paywall.timeline.charge', { price }),
+      },
+    ];
+  })();
+
+  const isBusy = isPurchasing || isRestoring;
+  const isCtaDisabled =
+    isBusy || !isReady || !selectedPackage || offeringsError;
 
   return (
-    <AppScreen paddingT-24>
-      <AppView height={'70%'}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}>
-          <AppButton right onPress={handleClose}>
-            <AppIcon name="close" size={24} />
-          </AppButton>
-          <AppView>
-            <AppView center gap-8 marginB-8>
-              <AppView center row gap-8>
-                <TranslatedText
-                  style={styles.text}
-                  h2
-                  semibold
-                  translationKey="paywall.title"
-                />
-                <AppIcon
-                  style={[
-                    styles.proIcon,
-                    {
-                      shadowColor: Colors.proBadge,
-                    },
-                  ]}
-                  set="Ionicons"
-                  name="sparkles"
-                  color={Colors.proBadge}
-                />
-              </AppView>
-              {hasAnyTrial && (
-                <AppText style={styles.text} textColor body2 semibold>
-                  {trialText(
-                    'headline',
-                    (selectedTrial ?? Object.values(trialOffers)[0]).days,
-                  )}
-                </AppText>
-              )}
-              {message ? (
-                <AppText style={styles.text} textColor xsm>
-                  {message}
-                </AppText>
-              ) : (
-                <TranslatedText
-                  style={styles.text}
-                  xsm
-                  translationKey={
-                    feature
-                      ? `paywall.feature_headline.${feature}`
-                      : 'paywall.subtitle'
-                  }
-                />
-              )}
-            </AppView>
-            <ProFeaturesComparision />
-          </AppView>
-        </ScrollView>
-      </AppView>
+    <AppScreen paddingT-16>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}>
+        <AppButton right onPress={handleClose} hitSlop={12}>
+          <AppIcon name="close" size={24} />
+        </AppButton>
 
-      <AppView
-        bg-lightCardBG
-        br20
-        style={[styles.bottomSheet, { shadowColor: Colors.accent }]}
-        paddingT-12
-        paddingB-36
-        paddingH-24
-        gap-8>
-        <AppView row gap-12 paddingT-16 flex>
-          {!offeringsError && subscriptions.length === 0 && (
-            <AppView height={60} center flex>
-              <Loader shouldAnimate={false} transparent />
-            </AppView>
+        <AppView center gap-8>
+          {/* Only a user's goal is cut off after two lines (drmobile#222).
+              The written headlines must show in full: in French one of them
+              needs three lines at 375 pt. */}
+          <AppText
+            h3
+            textColor
+            numberOfLines={hasGoalHeadline ? 2 : 3}
+            style={styles.center}>
+            {headline}
+          </AppText>
+          {!!subline && (
+            <AppText xsm textColor style={styles.center}>
+              {subline}
+            </AppText>
           )}
-          {offeringsError && (
-            <AppView height={60} center flex gap-8>
+        </AppView>
+
+        <AppView gap-8 marginT-20>
+          {BENEFITS.map((key) => (
+            <AppView key={key} row gap-8 style={styles.benefitRow}>
+              <AppIcon
+                set="Feather"
+                name="check"
+                size={16}
+                color={Colors.success}
+              />
               <TranslatedText
                 xsm
-                style={{ color: Colors.grey40, textAlign: 'center' }}
-                translationKey="paywall.offerings_fetch_error"
+                textColor
+                style={styles.benefitText}
+                translationKey={key}
               />
-              <AppButton onPress={retryFetchOfferings}>
-                <TranslatedText xsm semibold translationKey="paywall.retry" />
-              </AppButton>
-            </AppView>
-          )}
-          {subscriptions.map((item) => (
-            <AppView flex key={item.pkg.identifier}>
-              <AppButton onPress={handleSelectPackage(item.pkg)}>
-                <SubscriptionItem
-                  isSelected={
-                    selectedPackage?.identifier === item.pkg.identifier
-                  }
-                  badge={
-                    item.pkg.packageType === 'ANNUAL' ? annualBadge : undefined
-                  }
-                  trialLabel={
-                    trialOffers[item.pkg.identifier]
-                      ? trialText(
-                          'then_price',
-                          trialOffers[item.pkg.identifier].days,
-                        )
-                      : undefined
-                  }
-                  subscription={{
-                    id: item.pkg.identifier,
-                    title: item.pkg.product.title,
-                    price: item.price,
-                  }}
-                />
-              </AppButton>
             </AppView>
           ))}
         </AppView>
-        {!!error && (
+
+        <AppButton
+          marginT-8
+          style={styles.link}
+          onPress={() => setIsCompareVisible(true)}>
+          <TranslatedText
+            xsm
+            semibold
+            style={{ color: Colors.blue }}
+            translationKey="paywall.compare_link"
+          />
+        </AppButton>
+
+        {offeringsError ? (
+          <AppView height={80} center gap-8>
+            <TranslatedText
+              xsm
+              style={[styles.center, { color: Colors.grey40 }]}
+              translationKey="paywall.offerings_fetch_error"
+            />
+            <AppButton onPress={retryFetchOfferings}>
+              <TranslatedText xsm semibold translationKey="paywall.retry" />
+            </AppButton>
+          </AppView>
+        ) : !isReady ? (
+          <AppView height={80} center>
+            <Loader shouldAnimate={false} transparent />
+          </AppView>
+        ) : (
           <>
-            <Divider margin-0 />
-            <AppText xsm error>
-              {error}
-            </AppText>
+            {timeline && (
+              <AppView
+                bg-lightCardBG
+                br20
+                paddingH-16
+                paddingV-12
+                marginT-12
+                gap-6>
+                {timeline.map((step) => (
+                  <AppView key={step.key} row gap-8 style={styles.benefitRow}>
+                    <AppView
+                      style={[
+                        styles.timelineDot,
+                        { backgroundColor: Colors.blue },
+                      ]}
+                    />
+                    <AppText xsm semibold textColor>
+                      {step.label}
+                    </AppText>
+                    <AppText xsm textColor style={styles.benefitText}>
+                      {step.text}
+                    </AppText>
+                  </AppView>
+                ))}
+              </AppView>
+            )}
+
+            <AppView row gap-12 marginT-24>
+              {plans.map((item) => {
+                const isAnnual = item.pkg.packageType === 'ANNUAL';
+                const perMonth = item.pkg.product.pricePerMonthString;
+                return (
+                  <AppView flex key={item.pkg.identifier}>
+                    <AppButton
+                      flex
+                      onPress={() => setSelectedPackage(item.pkg)}>
+                      <SubscriptionItem
+                        isSelected={
+                          selectedPackage?.identifier === item.pkg.identifier
+                        }
+                        badge={isAnnual ? annualBadge : undefined}
+                        subscription={{
+                          id: item.pkg.identifier,
+                          title: isAnnual
+                            ? t('paywall.plans.annual')
+                            : t('paywall.plans.monthly'),
+                          price: pricePerPeriod(item.pkg),
+                          subPrice:
+                            isAnnual && perMonth
+                              ? t('paywall.plans.per_month', {
+                                  price: perMonth,
+                                })
+                              : undefined,
+                        }}
+                      />
+                    </AppButton>
+                  </AppView>
+                );
+              })}
+            </AppView>
           </>
         )}
-        <Divider margin-4 />
+      </ScrollView>
+
+      {/* Pinned so the button is always visible, even when the content above
+          has to scroll on small phones (iPhone SE). */}
+      <AppView gap-6 paddingT-12 style={{ paddingBottom: insets.bottom + 8 }}>
+        {!!error && (
+          <AppText xsm error style={styles.center}>
+            {error}
+          </AppText>
+        )}
         <AppButton
-          disabled={
-            isPurchasing || isRestoring || !selectedPackage || offeringsError
-          }
+          disabled={isCtaDisabled}
           style={[
             styles.upgradeButton,
             {
-              backgroundColor: !selectedPackage ? Colors.grey40 : Colors.blue,
+              backgroundColor: isCtaDisabled ? Colors.grey40 : Colors.blue,
             },
           ]}
           onPress={handleUpgrade}>
           {isPurchasing ? (
-            <AppView
-              height={20}
-              width={20}
-              style={{ paddingVertical: 8, position: 'relative' }}>
+            <AppView height={20} width={20} style={styles.buttonLoader}>
               <Loader transparent />
             </AppView>
           ) : (
-            <AppText body1 semibold textColor>
-              {selectedTrial
-                ? trialText('cta', selectedTrial.days)
-                : t('paywall.upgrade_to_pro')}
+            <AppText body1 semibold style={{ color: Colors.white }}>
+              {ctaLabel}
             </AppText>
           )}
         </AppButton>
-        <AppButton
-          disabled={isPurchasing || isRestoring}
-          style={[styles.upgradeButton, { paddingVertical: 8 }]}
-          onPress={handleRestorePurchase}>
-          <AppView center>
+        <AppText
+          xsm
+          style={[styles.center, { color: Colors.grey40, minHeight: 18 }]}>
+          {priceLine ?? ''}
+        </AppText>
+        <AppButton style={styles.link} onPress={handleClose} disabled={isBusy}>
+          <TranslatedText
+            xsm
+            semibold
+            textColor
+            translationKey="paywall.not_now"
+          />
+        </AppButton>
+        <AppView row center gap-16>
+          <AppButton disabled={isBusy} onPress={handleRestorePurchase}>
             {isRestoring ? (
-              <AppView height={20} width={20}>
+              <AppView height={16} width={16}>
                 <Loader transparent />
               </AppView>
             ) : (
               <TranslatedText
-                body2
-                semibold
+                xsm
+                regular
+                style={{ color: Colors.grey40 }}
                 translationKey="paywall.restore_purchase"
               />
             )}
-          </AppView>
-        </AppButton>
-        {selectedTrial && selectedPackage ? (
-          // Store rules: say plainly what is charged, when, and how to cancel.
-          <AppText xsm style={[styles.disclaimer, { color: Colors.grey40 }]}>
-            {trialText('disclaimer', selectedTrial.days, {
-              price: selectedPackage.product.priceString,
-              period: periodLabel(selectedPackage),
-              store:
-                Platform.OS === 'ios'
-                  ? t('paywall.trial.store_apple')
-                  : t('paywall.trial.store_google'),
-            })}
-          </AppText>
-        ) : (
-          <TranslatedText
-            xsm
-            style={[styles.disclaimer, { color: Colors.grey40 }]}
-            translationKey="paywall.cta_disclaimer"
-          />
-        )}
-
-        <AppView row center gap-16 paddingT-4>
-          <AppButton
-            onPress={() =>
-              router.navigate({
-                pathname: '/webview-page',
-                params: { url: AppURLs.TERMS_AND_SERVICE },
-              })
-            }>
+          </AppButton>
+          <AppButton onPress={openWebPage(AppURLs.TERMS_AND_SERVICE)}>
             <TranslatedText
               xsm
               regular
-              style={{ color: Colors.blue }}
+              style={{ color: Colors.grey40 }}
               translationKey="paywall.terms_of_use"
             />
           </AppButton>
-          <AppButton
-            onPress={() =>
-              router.navigate({
-                pathname: '/webview-page',
-                params: { url: AppURLs.PRIVACY_POLICY },
-              })
-            }>
+          <AppButton onPress={openWebPage(AppURLs.PRIVACY_POLICY)}>
             <TranslatedText
               xsm
               regular
-              style={{ color: Colors.blue }}
+              style={{ color: Colors.grey40 }}
               translationKey="paywall.privacy_policy"
             />
           </AppButton>
         </AppView>
       </AppView>
+
+      <Modal
+        visible={isCompareVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setIsCompareVisible(false)}>
+        <AppScreen paddingT-16>
+          <AppView row centerV spread>
+            <TranslatedText
+              body1
+              semibold
+              textColor
+              style={styles.compareTitle}
+              translationKey="paywall.compare_link"
+            />
+            <AppButton onPress={() => setIsCompareVisible(false)} hitSlop={12}>
+              <AppIcon name="close" size={24} />
+            </AppButton>
+          </AppView>
+          <ScrollView
+            contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+            showsVerticalScrollIndicator={false}>
+            <ProFeaturesComparision />
+          </ScrollView>
+        </AppScreen>
+      </Modal>
     </AppScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  text: {
+  center: {
     textAlign: 'center',
   },
-  proIcon: {
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 14,
+  scroll: {
+    flex: 1,
   },
   scrollContent: {
-    paddingBottom: 150,
+    paddingBottom: 16,
   },
-  bottomSheet: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
+  benefitRow: {
+    alignItems: 'center',
+  },
+  benefitText: {
+    flex: 1,
+  },
+  link: {
+    alignSelf: 'center',
+    paddingVertical: 6,
+  },
+  timelineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   upgradeButton: {
     borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
   },
-  disclaimer: {
-    textAlign: 'center',
+  buttonLoader: {
+    paddingVertical: 8,
+    position: 'relative',
+  },
+  compareTitle: {
+    flex: 1,
   },
 });

@@ -7,12 +7,14 @@ interface SubscriptionItemProps {
   isSelected?: boolean;
   /** Optional highlight pill (e.g. "Best Value", "Save 50%") shown above the title. */
   badge?: string;
-  /** Free-trial line shown above the price (e.g. "14 days free, then"). */
-  trialLabel?: string;
   subscription: {
     id: string;
+    /** Short plan name, e.g. "Annual". */
     title: string;
+    /** Price with its period, e.g. "$59.99 a year". */
     price: string;
+    /** Optional per-month equivalent under the price, e.g. "$5.00 a month". */
+    subPrice?: string;
   };
 }
 
@@ -20,7 +22,6 @@ export const SubscriptionItem = ({
   subscription,
   isSelected,
   badge,
-  trialLabel,
 }: SubscriptionItemProps) => {
   return (
     <AppView
@@ -46,17 +47,21 @@ export const SubscriptionItem = ({
           </AppText>
         </AppView>
       )}
-      <AppText body2 textColor>
+      <AppText body2 semibold textColor numberOfLines={1}>
         {subscription.title}
       </AppText>
-      {!!trialLabel && (
-        <AppText xsm semibold style={{ color: Colors.success }}>
-          {trialLabel}
-        </AppText>
-      )}
-      <AppText body1 textColor>
+      <AppText xsm textColor numberOfLines={1} adjustsFontSizeToFit>
         {subscription.price}
       </AppText>
+      {!!subscription.subPrice && (
+        <AppText
+          xsm
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color: Colors.grey40 }}>
+          {subscription.subPrice}
+        </AppText>
+      )}
     </AppView>
   );
 };

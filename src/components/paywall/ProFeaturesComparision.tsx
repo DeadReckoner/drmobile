@@ -1,92 +1,105 @@
-import { AppIcon } from '@/components/AppIcon';
 import { LineDivider } from '@/components/LineDivider';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppText, AppView } from '@/components/ui';
 import { useLocalization } from '@/hooks/useLocalization';
+import { useAppSelector } from '@/store/hooks/store.hooks';
+import { selectBillingLimits, selectPlan } from '@/store/slices/billingSlice';
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { Colors } from 'react-native-ui-lib';
 
-type FeatureCell =
-  | { type: 'check' }
-  | { type: 'cross' }
-  | { type: 'text'; value: string; highlight?: boolean };
-
 type FeatureRowData = {
+  key: string;
   label: string;
-  free: FeatureCell;
-  pro: FeatureCell;
+  free: string;
+  pro: string;
 };
 
-const renderCell = (cell: FeatureCell): React.ReactNode => {
-  if (cell.type === 'check') {
-    return (
-      <AppIcon set="Feather" name="check" size={18} color={Colors.success} />
-    );
-  }
-  if (cell.type === 'cross') {
-    return (
-      <AppIcon set="Ionicons" name="close" size={18} color={Colors.grey40} />
-    );
-  }
-  return (
-    <AppText xsm regular center textColor>
-      {cell.value}
-    </AppText>
-  );
-};
+const UNLIMITED = -1;
 
+/**
+ * The Free vs Pro table (drmobile#222). Opened from "Compare Free and Pro" on
+ * the paywall rather than shown on the main screen.
+ *
+ * Numeric free caps (habits, build-it-yourself roadmaps) come from the
+ * server's plan limits in `/billing/status`, not from constants here. Those
+ * limits are only the free caps while the user is on the free plan, so the
+ * numeric rows are left out when they aren't known.
+ */
 export const ProFeaturesComparision = () => {
   const { t } = useLocalization();
+  const plan = useAppSelector(selectPlan);
+  const limits = useAppSelector(selectBillingLimits);
 
-  const features = useMemo<FeatureRowData[]>(
-    () => [
+  const features = useMemo<FeatureRowData[]>(() => {
+    const freeLimits = plan === 'free' ? limits : null;
+    const unlimited = t('paywall.unlimited');
+    const yes = t('paywall.compare.yes');
+    const no = t('paywall.compare.no');
+    const capText = (value: number) =>
+      value === UNLIMITED ? unlimited : String(value);
+
+    const rows: (FeatureRowData | null)[] = [
       {
-        label: t('paywall.active_roadmaps'),
-        free: { type: 'text', value: '1' },
-        pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
+        key: 'ai_roadmaps',
+        label: t('paywall.compare.ai_roadmaps'),
+        free: t('paywall.compare.ai_roadmaps_free'),
+        pro: t('paywall.compare.ai_roadmaps_pro'),
+      },
+      freeLimits
+        ? {
+            key: 'self_built',
+            label: t('paywall.compare.self_built'),
+            free:
+              freeLimits.active_roadmaps === UNLIMITED
+                ? unlimited
+                : t('paywall.compare.self_built_free', {
+                    count: freeLimits.active_roadmaps,
+                  }),
+            pro: unlimited,
+          }
+        : null,
+      {
+        key: 'plan_import',
+        label: t('paywall.compare.plan_import'),
+        free: no,
+        pro: yes,
       },
       {
-        label: t('paywall.active_habits'),
-        free: { type: 'text', value: '2' },
-        pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
+        key: 'own_anchors',
+        label: t('paywall.compare.own_anchors'),
+        free: no,
+        pro: unlimited,
       },
       {
-        label: t('paywall.ai_planning'),
-        free: { type: 'text', value: t('paywall.preview_only') },
-        pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
+        key: 'be_anchor',
+        label: t('paywall.compare.be_anchor'),
+        free: yes,
+        pro: yes,
+      },
+      freeLimits
+        ? {
+            key: 'habits',
+            label: t('paywall.compare.habits'),
+            free: capText(freeLimits.active_habits),
+            pro: unlimited,
+          }
+        : null,
+      {
+        key: 'reminders',
+        label: t('paywall.compare.reminders'),
+        free: t('paywall.compare.reminders_free'),
+        pro: t('paywall.compare.reminders_pro'),
       },
       {
-        label: t('paywall.accountability_anchors'),
-        free: { type: 'cross' },
-        pro: { type: 'text', value: t('paywall.unlimited'), highlight: true },
+        key: 'weekly_review',
+        label: t('paywall.compare.weekly_review'),
+        free: no,
+        pro: yes,
       },
-      {
-        label: t('paywall.reminders'),
-        free: { type: 'text', value: t('paywall.basic') },
-        pro: {
-          type: 'text',
-          value: t('paywall.custom_reminders'),
-          highlight: true,
-        },
-      },
-      {
-        label: t('paywall.ai_reviews_insights'),
-        free: { type: 'text', value: t('paywall.basic') },
-        pro: { type: 'text', value: t('paywall.advanced'), highlight: true },
-      },
-      {
-        label: t('paywall.templates_imports'),
-        free: { type: 'cross' },
-        pro: {
-          type: 'text',
-          value: t('paywall.full_access'),
-          highlight: true,
-        },
-      },
-    ],
-    [t],
-  );
+    ];
+    return rows.filter((row): row is FeatureRowData => row !== null);
+  }, [plan, limits, t]);
 
   return (
     <AppView gap-8 marginV-16>
@@ -98,7 +111,7 @@ export const ProFeaturesComparision = () => {
           textColor
           translationKey="paywall.feature"
         />
-        <AppView center style={styles.freeColumn}>
+        <AppView center style={styles.planColumn}>
           <TranslatedText
             body2
             semibold
@@ -106,7 +119,7 @@ export const ProFeaturesComparision = () => {
             translationKey="paywall.free_plan"
           />
         </AppView>
-        <AppView center style={styles.proColumn}>
+        <AppView center style={styles.planColumn}>
           <TranslatedText
             body2
             semibold
@@ -117,16 +130,20 @@ export const ProFeaturesComparision = () => {
       </AppView>
       <LineDivider marginV-0 />
       {features.map((feature) => (
-        <AppView key={feature.label} gap-8>
+        <AppView key={feature.key} gap-8>
           <AppView row gap-8 paddingV-8 style={styles.featureRow}>
             <AppText xsm regular style={styles.featureLabel} textColor>
               {feature.label}
             </AppText>
-            <AppView center style={styles.freeColumn}>
-              {renderCell(feature.free)}
+            <AppView center style={styles.planColumn}>
+              <AppText xsm regular center textColor>
+                {feature.free}
+              </AppText>
             </AppView>
-            <AppView center style={styles.proColumn}>
-              {renderCell(feature.pro)}
+            <AppView center style={styles.planColumn}>
+              <AppText xsm semibold center style={{ color: Colors.success }}>
+                {feature.pro}
+              </AppText>
             </AppView>
           </AppView>
           <LineDivider marginV-0 />
@@ -138,12 +155,9 @@ export const ProFeaturesComparision = () => {
 
 const styles = StyleSheet.create({
   featureLabel: {
-    flex: 0.5,
+    flex: 0.4,
   },
-  freeColumn: {
-    flex: 0.2,
-  },
-  proColumn: {
+  planColumn: {
     flex: 0.3,
   },
   featureRow: {
