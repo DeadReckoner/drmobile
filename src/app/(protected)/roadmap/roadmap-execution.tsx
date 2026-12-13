@@ -101,7 +101,7 @@ const RoadmapExecution = () => {
   );
   const roadmap = data ?? draftRoadmap;
   const { showToast } = useToast();
-  const { gate } = usePlanGate();
+  const { gate, gateAIRoadmapRun } = usePlanGate();
   const [createRoadmap, { isLoading: isCreatingRoadmap }] =
     useCreateRoadmapMutation();
   const [startRoadmap, { isLoading: isStartingRoadmap }] =
@@ -487,6 +487,8 @@ const RoadmapExecution = () => {
           <AppView center style={styles.floatingButton}>
             <AppButton
               onPress={() => {
+                // Ask for Pro before the review questions, not after them.
+                if (gateAIRoadmapRun(roadmap)) return;
                 router.navigate({
                   pathname: '/roadmap/generate-next-milestone',
                   params: {

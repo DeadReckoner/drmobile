@@ -24,6 +24,7 @@ import {
   startSubmittingAction,
 } from '@/store/slices/nextMilestoneGenerationSlice';
 import { Animations } from '@/utils/animation.utils';
+import { isPlanLimitError } from '@/utils/apiErrors.utils';
 import { maybeRequestStoreReview } from '@/utils/storeReview.utils';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -300,9 +301,13 @@ const GenerateNextMilestone = () => {
 
       dispatch(startGeneratingAction(jobResponse));
       scheduleStoreReview(rating);
-    } catch {
+    } catch (error) {
       dispatch(resetMilestoneGenerationAction());
       setIsConversationRunning(true);
+      // A 402 opens the upgrade screen by itself. Don't put a "generation
+      // failed" message on top of it; the rating can be tapped again after
+      // upgrading.
+      if (isPlanLimitError(error)) return;
       showToast({
         type: 'failure',
         message: t('ai_roadmap.milestone_generation.error_description'),
