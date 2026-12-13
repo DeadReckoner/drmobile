@@ -11,6 +11,7 @@ import {
   buildBadgeLabel,
   calculateMilestoneProgress,
   calculatePhaseProgress,
+  calculateRoadmapProgress,
   findOngoingMilestone,
   findOngoingPhase,
 } from '@/utils/roadmap.utils';
@@ -58,6 +59,13 @@ export const RoadmapCurrentStateOverview = ({
     [currentPhase],
   );
 
+  // Worked out here rather than read from `roadmap.progress`: read-only
+  // roadmaps (friends, Anchors) never have that field filled in.
+  const roadmapProgress = useMemo(
+    () => calculateRoadmapProgress(roadmap),
+    [roadmap],
+  );
+
   const milestoneProgress = useMemo(
     () => (currentMilestone ? calculateMilestoneProgress(currentMilestone) : 0),
     [currentMilestone],
@@ -70,7 +78,7 @@ export const RoadmapCurrentStateOverview = ({
         <OverviewCard
           title={roadmap.goal}
           description={roadmap.description}
-          progress={roadmap.progress ?? 0}
+          progress={roadmapProgress}
           tooltipText={t('common.overview_tooltip')}
           onPress={() => onOverviewPress && onOverviewPress(currentPhase)}
         />

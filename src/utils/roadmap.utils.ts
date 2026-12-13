@@ -35,27 +35,66 @@ export const structureRoadmapApiPayload = (roadmap: Partial<RoadmapType>) => {
   return removeIds(roadmap);
 };
 
-export const calculatePhaseProgress = (phase: Phase): number => {
-  const milestones = phase.milestones ?? [];
-  if (milestones.length === 0) return 0;
-  // Support both new status field and legacy reached field
-  const reached = milestones.filter(
-    (m) => m.status === 'completed' || m.reached,
-  ).length;
-  return Math.floor((reached / milestones.length) * 100);
-};
+// Progress rolls up in three levels, each level weighing its parts evenly:
+//   milestone = completed tasks / all of its tasks
+//   phase     = average of its milestones
+//   roadmap   = average of its phases (of its milestones when it has no phases)
+// So in a phase of 4 milestones each milestone is worth 25% of the phase, and a
+// milestone that is 10% done adds 2.5%. The fractions below are exact (0..1);
+// only the value shown is rounded, so rounding never compounds across levels.
 
-export const calculateMilestoneProgress = (
-  milestone: MilestoneType,
-): number => {
+// Support both the new status field and the legacy completed / reached flags.
+const isTaskDone = (task: TaskType): boolean =>
+  task.status === 'completed' || !!task.completed;
+
+const isMilestoneDone = (milestone: MilestoneType): boolean =>
+  milestone.status === 'completed' || !!milestone.reached;
+
+const average = (values: number[]): number =>
+  values.length === 0
+    ? 0
+    : values.reduce((sum, value) => sum + value, 0) / values.length;
+
+const milestoneFraction = (milestone: MilestoneType): number => {
+  // A milestone marked reached is done whatever its tasks say. Without this a
+  // reached milestone with no tasks would hold its phase below 100% for good.
+  if (isMilestoneDone(milestone)) return 1;
+  // The server leaves `tasks` out of a milestone that has none yet.
   const tasks = milestone.tasks ?? [];
   if (tasks.length === 0) return 0;
-  // Support both new status field and legacy completed field
-  const completed = tasks.filter(
-    (t: TaskType) => t.status === 'completed' || t.completed,
-  ).length;
-  return Math.floor((completed / tasks.length) * 100);
+  return tasks.filter(isTaskDone).length / tasks.length;
 };
+
+const phaseFraction = (phase: Phase): number =>
+  average((phase.milestones ?? []).map(milestoneFraction));
+
+const roadmapFraction = (roadmap: RoadmapType): number => {
+  // A phase with no milestones has nothing to complete, so it is left out
+  // rather than counted as 0% forever.
+  const phases = (roadmap.phases ?? []).filter(
+    (phase) => (phase.milestones ?? []).length > 0,
+  );
+  if (phases.length > 0) return average(phases.map(phaseFraction));
+  return average(getAllMilestones(roadmap).map(milestoneFraction));
+};
+
+// Whole percent for display. Any progress shows at least 1%, and 100% is kept
+// for when everything is done, so a bar never reads "0%" after a completed
+// task or "100%" with work left.
+const toPercent = (fraction: number): number => {
+  if (fraction <= 0) return 0;
+  if (fraction >= 1) return 100;
+  return Math.min(99, Math.max(1, Math.round(fraction * 100)));
+};
+
+export const calculateMilestoneProgress = (milestone: MilestoneType): number =>
+  toPercent(milestoneFraction(milestone));
+
+export const calculatePhaseProgress = (phase: Phase): number =>
+  toPercent(phaseFraction(phase));
+
+export const calculateRoadmapProgress = (roadmap: RoadmapType): number =>
+  toPercent(roadmapFraction(roadmap));
 
 interface BadgeLabelParts {
   phase?: number | string;
@@ -174,22 +213,12 @@ export const transformRoadmap = (roadmap: RoadmapType): RoadmapType => {
       daysRemainingTillNextMilestone: 0,
     };
   }
-  // The server leaves `tasks` out of a milestone that has none yet, which is
-  // every milestone of an AI roadmap after the current one. Treat a missing
-  // list as empty: reading it as-is threw, and the roadmap then showed 0%
-  // however many tasks were done.
-  const allTasks = milestones.flatMap((m) => m.tasks ?? []);
-  const completedTasks = allTasks.filter(
-    (t) => t.status === 'completed' || t.completed,
-  );
-
   return {
     ...roadmap,
-    progress: allTasks.length
-      ? Math.floor((completedTasks.length / allTasks.length) * 100)
-      : 0,
+    progress: calculateRoadmapProgress(roadmap),
+    // The server leaves `tasks` out of a milestone that has none yet.
     daysRemainingTillNextMilestone: (activeMilestone.tasks ?? []).filter(
-      (t) => t.status !== 'completed' && !t.completed,
+      (t) => !isTaskDone(t),
     ).length,
   };
 };
