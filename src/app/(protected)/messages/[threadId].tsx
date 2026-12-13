@@ -11,16 +11,20 @@ import { TranslatedText } from '@/components/TranslatedText';
 import { AppView } from '@/components/ui';
 import { useChatWebSocket } from '@/hooks/useChatWebSocket';
 import { useLocalization } from '@/hooks/useLocalization';
+import { useToast } from '@/hooks/useToast';
 import {
   messagesApi,
   useGetThreadMessagesQuery,
 } from '@/store/apis/messagesApi';
-import { MessageType } from '@/store/apis/types/messagesApi.types';
+import {
+  MessageType,
+  ReactionKind,
+} from '@/store/apis/types/messagesApi.types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
 import { DateUtils } from '@/utils/date.utils';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Colors } from 'react-native-ui-lib';
@@ -34,6 +38,7 @@ const ThreadDetailsScreen = () => {
       fromRoadmaps?: string;
     }>();
   const { t } = useLocalization();
+  const { showToast } = useToast();
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
 
@@ -49,10 +54,29 @@ const ThreadDetailsScreen = () => {
   );
   const messages = useMemo(() => messagesData ?? [], [messagesData]);
 
-  const { wsSendMessage, isConnected, retryMessage } = useChatWebSocket({
-    threadId: threadId || '',
-    enabled: !!threadId,
-  });
+  const [replyTarget, setReplyTarget] = useState<MessageType | null>(null);
+
+  const { wsSendMessage, sendReaction, isConnected, retryMessage } =
+    useChatWebSocket({
+      threadId: threadId || '',
+      enabled: !!threadId,
+    });
+
+  // While the socket is down a reaction can't be sent, and it used to vanish
+  // with no explanation. Say so instead.
+  const handleReact = useCallback(
+    (messageId: string, reaction: ReactionKind | null) => {
+      if (!isConnected) {
+        showToast({
+          type: 'warning',
+          message: t('messages.reaction_offline'),
+        });
+        return;
+      }
+      sendReaction(messageId, reaction);
+    },
+    [isConnected, sendReaction, showToast, t],
+  );
 
   const resetThreadUnreadCount = useCallback(() => {
     if (threadId) {
@@ -112,6 +136,7 @@ const ThreadDetailsScreen = () => {
       if (!messageText?.trim() || !user?.id || !threadId) return;
 
       const tempId = `temp-${Date.now()}-${Math.random()}`;
+      const replyTo = replyTarget;
       const optimisticMessage: MessageType = {
         message_id: tempId,
         thread_id: threadId,
@@ -120,6 +145,16 @@ const ThreadDetailsScreen = () => {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         deleted_at: null,
+        reply_to_message_id: replyTo?.message_id ?? null,
+        reply_to: replyTo
+          ? {
+              message_id: replyTo.message_id,
+              user_id: replyTo.user_id,
+              content: replyTo.content,
+              created_at: replyTo.created_at,
+            }
+          : null,
+        reactions: [],
         isPending: true,
       };
 
@@ -137,16 +172,25 @@ const ThreadDetailsScreen = () => {
         ),
       );
 
-      wsSendMessage(messageText.trim(), tempId);
+      wsSendMessage(messageText.trim(), tempId, replyTo?.message_id);
+      setReplyTarget(null);
     },
-    [dispatch, threadId, user?.id, wsSendMessage],
+    [dispatch, threadId, user?.id, wsSendMessage, replyTarget],
   );
 
   const renderItem = ({ item }: { item: MessageListItem }) => {
     if (item.type === 'dateSeparator') {
       return <MessageDateSeparator date={item.date} />;
     }
-    return <MessageBubble message={item.data} onRetry={retryMessage} />;
+    return (
+      <MessageBubble
+        message={item.data}
+        otherUserName={threadName}
+        onRetry={retryMessage}
+        onReact={handleReact}
+        onReply={setReplyTarget}
+      />
+    );
   };
 
   const handleRoadmapClick = () => {
@@ -235,6 +279,19 @@ const ThreadDetailsScreen = () => {
               isLoading={isLoading || !isConnected}
               onSend={handleSendMessage}
               disabled={!isConnected}
+              replyingTo={
+                replyTarget
+                  ? {
+                      messageId: replyTarget.message_id,
+                      authorName:
+                        replyTarget.user_id === user?.id
+                          ? t('messages.you')
+                          : threadName || t('settings.unknown_contact'),
+                      content: replyTarget.content,
+                    }
+                  : null
+              }
+              onCancelReply={() => setReplyTarget(null)}
             />
           </>
         )}

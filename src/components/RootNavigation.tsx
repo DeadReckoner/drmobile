@@ -22,7 +22,7 @@ export const RootNavigator = () => {
           {/* `/` is served by (protected)/(tabs)/index, so a signed-out launch
               needs an explicit destination: expo-router 58 no longer falls
               back to the (auth) stack's initial route on its own. */}
-          <Stack.Protected guard={!!user?.id} redirectTo="/login">
+          <Stack.Protected guard={!!user?.id} redirectTo="/welcome">
             <Stack.Screen name="(protected)" />
           </Stack.Protected>
 

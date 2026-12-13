@@ -9,8 +9,12 @@ interface SubscriptionItemProps {
   badge?: string;
   subscription: {
     id: string;
+    /** Short plan name, e.g. "Annual". */
     title: string;
+    /** Price with its period, e.g. "$59.99 a year". */
     price: string;
+    /** Optional per-month equivalent under the price, e.g. "$5.00 a month". */
+    subPrice?: string;
   };
 }
 
@@ -43,12 +47,21 @@ export const SubscriptionItem = ({
           </AppText>
         </AppView>
       )}
-      <AppText body2 textColor>
+      <AppText body2 semibold textColor numberOfLines={1}>
         {subscription.title}
       </AppText>
-      <AppText body1 textColor>
+      <AppText xsm textColor numberOfLines={1} adjustsFontSizeToFit>
         {subscription.price}
       </AppText>
+      {!!subscription.subPrice && (
+        <AppText
+          xsm
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color: Colors.grey40 }}>
+          {subscription.subPrice}
+        </AppText>
+      )}
     </AppView>
   );
 };

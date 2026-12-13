@@ -1,5 +1,7 @@
 {
   "authentication": {
+    "welcome_title": "Welcome",
+    "welcome_subtitle": "Create an account or log in to keep moving forward.",
     "login": "Log In",
     "login_subtitle": "Stay focused and keep moving forward.",
     "your_email": "Your email",
@@ -20,6 +22,7 @@
     "check_your_email_subtitle": "Check your inbox to proceed. If you don’t see the email, check your spam/junk folder.",
     "go_to_login": "Go to Login",
     "continue_with_google": "Continue with Google",
+    "use_email": "Use email",
     "send_reset_email": "Send Reset Email",
     "reset_password": "Reset Password",
     "reset_password_subtitle": "Set your new password to securely regain access to your account.",
@@ -222,6 +225,7 @@
       "q6_placeholder": "Any parts that needed more explanation?",
       "q7_label": "What should change moving forward?",
       "q7_placeholder": "Preferences for the next milestone, or changes in your priorities…",
+      "rating_label": "How would you rate this milestone overall? (1 to 10)",
       "submit_button": "Generate Next Milestone",
       "thank_you": "Thanks for the feedback. Generating your next milestone now — this usually takes a minute or two."
     },
@@ -749,7 +753,22 @@
     "no_shared_roadmaps": "No Shared Roadmaps",
     "no_shared_roadmaps_description": "This user hasn't shared any roadmaps with you yet.",
     "today": "Today",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "reply": "Reply",
+    "you": "You",
+    "replying_to": "Replying to {{name}}",
+    "cancel_reply": "Cancel reply",
+    "close_menu": "Close menu",
+    "reply_preview_hint": "Tap to show the full original message",
+    "original_unavailable": "Original message unavailable",
+    "reaction_offline": "Reconnecting. Try your reaction again in a moment.",
+    "reactions": {
+      "thumbs_up": "Thumbs up",
+      "heart": "Heart",
+      "laugh": "Laugh",
+      "exclamation": "Exclamation",
+      "question": "Question"
+    }
   },
   "feedback": {
     "title": "Feedback",
@@ -991,6 +1010,7 @@
     "restore_purchase_success": "Your purchase has been restored",
     "restore_purchase_nothing": "No active purchases found to restore",
     "purchase_success": "You're now a Pro member!",
+    "purchase_confirming": "We're still confirming your purchase. Try again in a moment.",
     "offerings_fetch_error": "Unable to load plans. Please check your connection.",
     "retry": "Retry",
     "continue_with_free": "Continue with Free",
@@ -1003,7 +1023,7 @@
     "feature_headline": {
       "active_roadmaps": "Unlimited roadmaps with Pro",
       "active_habits": "Unlimited habits with Pro",
-      "roadmap_anchors": "More anchors with Pro",
+      "roadmap_anchors": "Anchors are a Pro feature",
       "habit_anchors": "Habit anchors are a Pro feature",
       "ai_generations_per_day": "Unlimited AI roadmaps with Pro",
       "custom_reminders": "Custom reminders are a Pro feature",
@@ -1011,9 +1031,89 @@
       "messaging_reactions": "Reactions & replies are a Pro feature",
       "anchor_settings": "Per-anchor settings are a Pro feature",
       "advanced_stats": "Advanced stats are a Pro feature",
-      "historical_performance": "Historical performance is a Pro feature"
+      "historical_performance": "Historical performance is a Pro feature",
+      "ai_roadmaps": "Start your AI roadmap with Pro",
+      "plan_import": "Importing an existing plan is a Pro feature"
     },
     "terms_of_use": "Terms of Use",
-    "privacy_policy": "Privacy Policy"
+    "privacy_policy": "Privacy Policy",
+    "trial": {
+      "headline": "Try Pro free",
+      "headline_days": "Try Pro free for {{days}} days",
+      "then_price": "Free trial, then",
+      "then_price_days": "{{days}} days free, then",
+      "cta": "Start free trial",
+      "cta_days": "Start {{days}}-day free trial",
+      "started": "Your free trial has started. Enjoy Pro!",
+      "started_days": "Your {{days}}-day free trial has started. Enjoy Pro!",
+      "disclaimer": "Nothing to pay today. When the free trial ends you'll be charged {{price}}{{period}} unless you cancel in {{store}} at least 24 hours before. If notifications are on, we'll remind you 2 days before you're charged.",
+      "disclaimer_days": "Nothing to pay today. After {{days}} days you'll be charged {{price}}{{period}} unless you cancel in {{store}} at least 24 hours before. If notifications are on, we'll remind you 2 days before you're charged.",
+      "per_year": "/year",
+      "per_month": "/month",
+      "store_apple": "your Apple ID subscription settings",
+      "store_google": "Google Play subscriptions"
+    },
+    "preview_only": "Build & preview",
+    "headlines": {
+      "start_goal": "Start: {{goal}}",
+      "ai_roadmaps": "Start your roadmap with Pro",
+      "roadmap_built_trial_days": "Your roadmap is built. Try Pro free for {{days}} days to run it.",
+      "roadmap_built_trial": "Your roadmap is built. Try Pro free to run it.",
+      "roadmap_built": "Your roadmap is built. Upgrade to Pro to run it.",
+      "settings": "Every goal gets a plan and a person.",
+      "settings_sub": "AI roadmaps, Anchors, and plan import with Pro.",
+      "roadmap_anchors": "Reminders get ignored. People don't.",
+      "roadmap_anchors_sub": "Add an Anchor who sees your progress and hears about it when you stall.",
+      "plan_import": "You already have the plan. Now run it.",
+      "plan_import_sub": "Import it and Dead Reckoner turns it into daily tasks.",
+      "active_roadmaps": "Your next goal needs its own roadmap.",
+      "active_roadmaps_sub": "Run multiple goals at once, each with its own Anchor.",
+      "active_habits": "Your routine doesn't stop at two.",
+      "active_habits_sub": "Pro gives you room for every habit you're building."
+    },
+    "benefits": {
+      "daily_tasks": "Daily tasks pulled from your roadmap",
+      "anchors": "Anchors who see your progress and get notified when you stall",
+      "weekly_review": "An AI review of your week",
+      "reminders": "Reminders set the way you want them"
+    },
+    "timeline": {
+      "today": "Today",
+      "free": "Free",
+      "day": "Day {{day}}",
+      "remind": "We remind you",
+      "charge": "You're charged {{price}}",
+      "remind_generic": "2 days before it ends",
+      "charge_generic": "When it ends"
+    },
+    "plans": {
+      "annual": "Annual",
+      "monthly": "Monthly",
+      "per_year": "{{price}} a year",
+      "per_month": "{{price}} a month"
+    },
+    "cta_trial_days": "Start my {{days}}-day free trial",
+    "cta_trial": "Start my free trial",
+    "trial_line_days": "Free for {{days}} days, then {{price}}. Cancel anytime.",
+    "trial_line": "Free trial, then {{price}}. Cancel anytime.",
+    "not_now": "Not now",
+    "compare_link": "Compare Free and Pro",
+    "compare": {
+      "ai_roadmaps": "AI roadmaps",
+      "ai_roadmaps_free": "Build and preview the plan and first milestone",
+      "ai_roadmaps_pro": "Build and run, unlimited",
+      "self_built": "Build-it-yourself roadmaps",
+      "self_built_free": "{{count}}, without an Anchor",
+      "plan_import": "Import an existing plan",
+      "own_anchors": "Anchors on your own goals",
+      "be_anchor": "Invite friends and be their Anchor",
+      "habits": "Habits",
+      "reminders": "Reminders",
+      "reminders_free": "Standard times",
+      "reminders_pro": "Set your own",
+      "weekly_review": "AI weekly review",
+      "yes": "Yes",
+      "no": "No"
+    }
   }
 }
