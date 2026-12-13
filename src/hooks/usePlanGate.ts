@@ -96,11 +96,18 @@ export const usePlanGate = () => {
    * Opens the paywall for `feature` when the user is blocked by it. Returns
    * `true` when the paywall was opened, so callers can bail out:
    * `if (gate('plan_import')) return;`
+   *
+   * `goal` is the roadmap goal for `ai_roadmaps`; the paywall puts it in the
+   * headline ("Start: <goal>") (drmobile#222).
    */
   const gate = useCallback(
-    (feature: FeatureKeyType): boolean => {
+    (feature: FeatureKeyType, options?: { goal?: string }): boolean => {
       if (!isAtLimit(feature)) return false;
-      router.navigate({ pathname: '/paywall', params: { feature } });
+      const goal = options?.goal?.trim();
+      router.navigate({
+        pathname: '/paywall',
+        params: { feature, ...(goal ? { goal } : {}) },
+      });
       return true;
     },
     [isAtLimit],

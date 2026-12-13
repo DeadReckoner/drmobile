@@ -5,9 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 
 const PaywallScreen = () => {
-  const { feature, message } = useLocalSearchParams<{
+  const { feature, message, goal } = useLocalSearchParams<{
     feature?: FeatureKeyType;
     message?: string;
+    goal?: string;
   }>();
 
   // The top of the revenue funnel. The server sees trials and purchases from
@@ -22,7 +23,7 @@ const PaywallScreen = () => {
     });
   }, [feature]);
 
-  return <PaywallContent feature={feature} message={message} />;
+  return <PaywallContent feature={feature} message={message} goal={goal} />;
 };
 
 export default PaywallScreen;

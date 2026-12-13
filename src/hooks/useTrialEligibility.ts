@@ -76,15 +76,19 @@ const iosTrials = async (pkgs: PurchasesPackage[]): Promise<TrialOffers> => {
  * user (drmobile#221). Uses RevenueCat on both platforms so the paywall copy
  * only promises a trial the store will actually honour.
  *
- * Returns an empty map while loading or on failure, which makes the paywall
- * fall back to its regular (non-trial) wording.
+ * `offers` is empty on failure, which makes the paywall fall back to its
+ * regular (non-trial) wording. `isChecking` is true until the first check for
+ * the current packages finishes, so the paywall can hold the trial/no-trial
+ * wording instead of flashing one and then the other (drmobile#222).
  */
 export const useTrialEligibility = (packages: PurchasesPackage[]) => {
   const [offers, setOffers] = useState<TrialOffers>({});
+  const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
     if (packages.length === 0) return;
     let cancelled = false;
+    setIsChecking(true);
 
     (async () => {
       try {
@@ -100,6 +104,8 @@ export const useTrialEligibility = (packages: PurchasesPackage[]) => {
         if (!cancelled) setOffers(next);
       } catch {
         if (!cancelled) setOffers({});
+      } finally {
+        if (!cancelled) setIsChecking(false);
       }
     })();
 
@@ -108,5 +114,5 @@ export const useTrialEligibility = (packages: PurchasesPackage[]) => {
     };
   }, [packages]);
 
-  return offers;
+  return { offers, isChecking };
 };

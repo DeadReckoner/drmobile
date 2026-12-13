@@ -1052,6 +1052,67 @@
       "store_apple": "les réglages d'abonnement de votre identifiant Apple",
       "store_google": "les abonnements Google Play"
     },
-    "preview_only": "Créer et prévisualiser"
+    "preview_only": "Créer et prévisualiser",
+    "headlines": {
+      "start_goal": "Commencer : {{goal}}",
+      "ai_roadmaps": "Lancez votre feuille de route avec Pro",
+      "roadmap_built_trial_days": "Votre feuille de route est prête. Essayez Pro gratuitement pendant {{days}} jours pour la suivre.",
+      "roadmap_built_trial": "Votre feuille de route est prête. Essayez Pro gratuitement pour la suivre.",
+      "roadmap_built": "Votre feuille de route est prête. Passez à Pro pour la suivre.",
+      "settings": "Chaque objectif mérite un plan et une personne.",
+      "settings_sub": "Feuilles de route IA, Ancres et import de plans avec Pro.",
+      "roadmap_anchors": "Les rappels, on les ignore. Les gens, non.",
+      "roadmap_anchors_sub": "Ajoutez une Ancre qui voit vos progrès et est prévenue quand vous décrochez.",
+      "plan_import": "Vous avez déjà le plan. Passez à l'action.",
+      "plan_import_sub": "Importez-le et Dead Reckoner le transforme en tâches quotidiennes.",
+      "active_roadmaps": "Votre prochain objectif mérite sa propre feuille de route.",
+      "active_roadmaps_sub": "Menez plusieurs objectifs à la fois, chacun avec son Ancre.",
+      "active_habits": "Votre routine ne s'arrête pas à deux.",
+      "active_habits_sub": "Pro vous laisse de la place pour chaque habitude que vous construisez."
+    },
+    "benefits": {
+      "daily_tasks": "Des tâches quotidiennes tirées de votre feuille de route",
+      "anchors": "Des Ancres qui voient vos progrès et sont prévenues quand vous décrochez",
+      "weekly_review": "Un bilan de votre semaine par l'IA",
+      "reminders": "Des rappels réglés comme vous le voulez"
+    },
+    "timeline": {
+      "today": "Aujourd'hui",
+      "free": "Gratuit",
+      "day": "Jour {{day}}",
+      "remind": "On vous le rappelle",
+      "charge": "Vous êtes facturé {{price}}",
+      "remind_generic": "2 jours avant la fin",
+      "charge_generic": "À la fin"
+    },
+    "plans": {
+      "annual": "Annuel",
+      "monthly": "Mensuel",
+      "per_year": "{{price}} par an",
+      "per_month": "{{price}} par mois"
+    },
+    "cta_trial_days": "Commencer mon essai gratuit de {{days}} jours",
+    "cta_trial": "Commencer mon essai gratuit",
+    "trial_line_days": "Gratuit pendant {{days}} jours, puis {{price}}. Annulez à tout moment.",
+    "trial_line": "Essai gratuit, puis {{price}}. Annulez à tout moment.",
+    "not_now": "Pas maintenant",
+    "compare_link": "Comparer Gratuit et Pro",
+    "compare": {
+      "ai_roadmaps": "Feuilles de route IA",
+      "ai_roadmaps_free": "Créer et prévisualiser le plan et la première étape",
+      "ai_roadmaps_pro": "Créer et suivre, en illimité",
+      "self_built": "Feuilles de route créées vous-même",
+      "self_built_free": "{{count}}, sans Ancre",
+      "plan_import": "Importer un plan existant",
+      "own_anchors": "Ancres sur vos propres objectifs",
+      "be_anchor": "Inviter des amis et être leur Ancre",
+      "habits": "Habitudes",
+      "reminders": "Rappels",
+      "reminders_free": "Horaires standard",
+      "reminders_pro": "Réglés par vous",
+      "weekly_review": "Bilan hebdomadaire par IA",
+      "yes": "Oui",
+      "no": "Non"
+    }
   }
 }

@@ -260,7 +260,11 @@ const RoadmapDetailsPage = () => {
     // Building and previewing an AI roadmap is free; running it is Pro
     // (drmobile#221). The paywall offers the 14-day trial when eligible, and
     // closing it leaves the roadmap saved and readable.
-    if (roadmap?.type === 'ai_generated' && gate('ai_roadmaps')) return;
+    if (
+      roadmap?.type === 'ai_generated' &&
+      gate('ai_roadmaps', { goal: roadmap.goal })
+    )
+      return;
     try {
       const finalRoadmap = await startRoadmap(roadmap.roadmap_id).unwrap();
       dispatch(
