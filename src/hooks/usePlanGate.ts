@@ -123,12 +123,17 @@ export const usePlanGate = () => {
    * user from filling in a form first. So it blocks only when the server has
    * said the roadmap is not `legacy_free`. A roadmap without that field falls
    * through to the server, so a legacy roadmap is never blocked by mistake.
+   *
+   * It also does nothing until `/billing/status` has loaded. Before that the
+   * plan reads as "free" for everyone (after sign-in, or when the request
+   * failed), and a Pro or trial user must not be shown the paywall.
    */
   const gateAIRoadmapRun = useCallback(
     (
       roadmap?: Pick<RoadmapType, 'type' | 'start_date' | 'legacy_free'> | null,
     ): boolean => {
       if (
+        !limits ||
         !roadmap ||
         roadmap.type !== 'ai_generated' ||
         !roadmap.start_date ||
@@ -137,7 +142,7 @@ export const usePlanGate = () => {
         return false;
       return gate('ai_roadmaps');
     },
-    [gate],
+    [gate, limits],
   );
 
   return useMemo(
