@@ -31,7 +31,7 @@ import {
 } from '@/store/slices/planImportSlice';
 import { setDraftRoadmapAction } from '@/store/slices/roadmapDraftSlice';
 import { Animations } from '@/utils/animation.utils';
-import { getApiErrorMessage } from '@/utils/apiErrors.utils';
+import { getApiErrorMessage, isPlanLimitError } from '@/utils/apiErrors.utils';
 import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
@@ -150,6 +150,8 @@ const ImportPlan = () => {
         dispatch(setImportErrorAction(t('common.something_went_wrong')));
       }
     } catch (error: unknown) {
+      // A plan-limit 402 has already opened the paywall; it isn't a failed import.
+      if (isPlanLimitError(error)) return;
       dispatch(
         setImportErrorAction(
           getApiErrorMessage(error) || t('common.something_went_wrong'),

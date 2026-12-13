@@ -9,13 +9,13 @@ import {
   BillingUsage,
   FeatureKeyType,
 } from '@/store/types/billing.types';
+import { router } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
 /** Features that map to a numeric limit in `/billing/status`. */
 const LIMIT_KEY: Partial<Record<FeatureKeyType, keyof BillingLimits>> = {
   active_roadmaps: 'active_roadmaps',
   active_habits: 'active_habits',
-  roadmap_anchors: 'anchors_per_roadmap',
   ai_generations_per_day: 'ai_generations_per_day',
 };
 
@@ -34,9 +34,9 @@ const UNLIMITED = -1;
  * the server-side source of truth; these helpers just let the UI lock/badge an
  * action before the request fires.
  *
- * Note: features without a numeric limit (habit_anchors and the Step-8
- * paid-only features) are simply "Pro-only" — blocked whenever the user isn't
- * Pro. When limits haven't loaded yet, gating is permissive and we let the
+ * Note: features without a numeric limit (roadmap_anchors, habit_anchors,
+ * ai_roadmaps, plan_import and the Step-8 paid-only features) are simply
+ * "Pro-only" — blocked whenever the user isn't Pro. When limits haven't loaded yet, gating is permissive and we let the
  * server return a 402.
  */
 export const usePlanGate = () => {
@@ -92,8 +92,30 @@ export const usePlanGate = () => {
     [isPro, isUnlimited, getLimit, getUsage],
   );
 
+  /**
+   * Opens the paywall for `feature` when the user is blocked by it. Returns
+   * `true` when the paywall was opened, so callers can bail out:
+   * `if (gate('plan_import')) return;`
+   */
+  const gate = useCallback(
+    (feature: FeatureKeyType): boolean => {
+      if (!isAtLimit(feature)) return false;
+      router.navigate({ pathname: '/paywall', params: { feature } });
+      return true;
+    },
+    [isAtLimit],
+  );
+
   return useMemo(
-    () => ({ isPro, getLimit, getUsage, isUnlimited, isAtLimit, remaining }),
-    [isPro, getLimit, getUsage, isUnlimited, isAtLimit, remaining],
+    () => ({
+      isPro,
+      getLimit,
+      getUsage,
+      isUnlimited,
+      isAtLimit,
+      remaining,
+      gate,
+    }),
+    [isPro, getLimit, getUsage, isUnlimited, isAtLimit, remaining, gate],
   );
 };

@@ -7,6 +7,8 @@ interface SubscriptionItemProps {
   isSelected?: boolean;
   /** Optional highlight pill (e.g. "Best Value", "Save 50%") shown above the title. */
   badge?: string;
+  /** Free-trial line shown above the price (e.g. "14 days free, then"). */
+  trialLabel?: string;
   subscription: {
     id: string;
     title: string;
@@ -18,6 +20,7 @@ export const SubscriptionItem = ({
   subscription,
   isSelected,
   badge,
+  trialLabel,
 }: SubscriptionItemProps) => {
   return (
     <AppView
@@ -46,6 +49,11 @@ export const SubscriptionItem = ({
       <AppText body2 textColor>
         {subscription.title}
       </AppText>
+      {!!trialLabel && (
+        <AppText xsm semibold style={{ color: Colors.success }}>
+          {trialLabel}
+        </AppText>
+      )}
       <AppText body1 textColor>
         {subscription.price}
       </AppText>

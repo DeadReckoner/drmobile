@@ -27,6 +27,7 @@ import {
   useStartRoadmapMutation,
 } from '@/hooks/roadmap';
 import { useLocalization } from '@/hooks/useLocalization';
+import { usePlanGate } from '@/hooks/usePlanGate';
 import { useToast } from '@/hooks/useToast';
 import { roadmapApi } from '@/store/apis/roadmapApi';
 import { taskApi } from '@/store/apis/taskApi';
@@ -38,7 +39,7 @@ import {
   setDraftRoadmapAction,
 } from '@/store/slices/roadmapDraftSlice';
 import { Animations } from '@/utils/animation.utils';
-import { getApiErrorMessage } from '@/utils/apiErrors.utils';
+import { getApiErrorMessage, isPlanLimitError } from '@/utils/apiErrors.utils';
 import { DateUtils } from '@/utils/date.utils';
 import { getAllMilestones, isRoadmapStarted } from '@/utils/roadmap.utils';
 import { LegendListRenderItemProps } from '@legendapp/list';
@@ -58,6 +59,7 @@ const RoadmapDetailsPage = () => {
 
   const { t } = useLocalization();
   const { showToast } = useToast();
+  const { gate } = usePlanGate();
   const dispatch = useAppDispatch();
   const [deleteRoadmap, { isLoading }] = useDeleteRoadmapMutation();
   const [createRoadmap, { isLoading: isCreatingRoadmap }] =
@@ -134,6 +136,12 @@ const RoadmapDetailsPage = () => {
   const onSelectAnchor = useCallback(
     async (friendId: string, friendName: string) => {
       if (!roadmap?.roadmap_id) return;
+      // Adding an Anchor to your own roadmap is Pro (drmobile#221). Being an
+      // Anchor for someone else and inviting friends stay free.
+      if (gate('roadmap_anchors')) {
+        setIsAnchorSheetVisible(false);
+        return;
+      }
 
       try {
         await createAnchorRequest({
@@ -147,13 +155,17 @@ const RoadmapDetailsPage = () => {
         });
         setIsAnchorSheetVisible(false);
       } catch (error) {
+        if (isPlanLimitError(error)) {
+          setIsAnchorSheetVisible(false);
+          return;
+        }
         showToast({
           type: 'failure',
           message: getApiErrorMessage(error),
         });
       }
     },
-    [roadmap?.roadmap_id, createAnchorRequest, showToast, t],
+    [roadmap?.roadmap_id, createAnchorRequest, showToast, t, gate],
   );
 
   const onRemoveAnchor = useCallback(async () => {
@@ -245,6 +257,10 @@ const RoadmapDetailsPage = () => {
   };
 
   const onStartRoadmap = async () => {
+    // Building and previewing an AI roadmap is free; running it is Pro
+    // (drmobile#221). The paywall offers the 14-day trial when eligible, and
+    // closing it leaves the roadmap saved and readable.
+    if (roadmap?.type === 'ai_generated' && gate('ai_roadmaps')) return;
     try {
       const finalRoadmap = await startRoadmap(roadmap.roadmap_id).unwrap();
       dispatch(
@@ -259,6 +275,8 @@ const RoadmapDetailsPage = () => {
       });
       router.replace(`/roadmap/roadmap-execution`);
     } catch (error) {
+      // A 402 already opened the paywall; don't stack an error toast on it.
+      if (isPlanLimitError(error)) return;
       showToast({
         type: 'failure',
         message: getApiErrorMessage(error),
