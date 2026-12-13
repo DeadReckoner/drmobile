@@ -21,8 +21,8 @@ import {
   setShouldSyncWithServerAction,
 } from '@/store/slices/roadmapDraftSlice';
 import { Animations } from '@/utils/animation.utils';
-import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Colors } from 'react-native-ui-lib';
@@ -34,6 +34,21 @@ const Progress = () => {
   const { refetch: refetchHabits } = useGetHabitsQuery({
     include_archived: false,
   });
+
+  // Tabs stay mounted, so this list is not reloaded when the user comes back
+  // to it. Tasks ticked on Today or inside a roadmap change the progress shown
+  // here, so reload on every return to the tab (the first focus is the initial
+  // load itself).
+  const hasFocusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedOnce.current) {
+        hasFocusedOnce.current = true;
+        return;
+      }
+      refetch();
+    }, [refetch]),
+  );
 
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const shouldShowAIRoadmapBanner = useAppSelector(
