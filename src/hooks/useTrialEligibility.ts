@@ -16,6 +16,30 @@ export type TrialOffers = Record<string, TrialOffer>;
 
 const UNIT_DAYS: Record<string, number> = { DAY: 1, WEEK: 7 };
 
+/**
+ * Longest the paywall waits for the store's answer. Its button stays disabled
+ * while the check runs, so a check that never settles must not block buying.
+ */
+const ELIGIBILITY_TIMEOUT_MS = 5000;
+
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('trial eligibility check timed out')),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+
 const toDays = (unit: string, count: number): number | null => {
   const perUnit = UNIT_DAYS[unit];
   return perUnit ? perUnit * count : null;
@@ -76,8 +100,9 @@ const iosTrials = async (pkgs: PurchasesPackage[]): Promise<TrialOffers> => {
  * user (drmobile#221). Uses RevenueCat on both platforms so the paywall copy
  * only promises a trial the store will actually honour.
  *
- * `offers` is empty on failure, which makes the paywall fall back to its
- * regular (non-trial) wording. `isChecking` is true until the first check for
+ * `offers` is empty on failure or when the store takes longer than
+ * `ELIGIBILITY_TIMEOUT_MS`, which makes the paywall fall back to its regular
+ * (non-trial) wording. `isChecking` is true until the first check for
  * the current packages finishes, so the paywall can hold the trial/no-trial
  * wording instead of flashing one and then the other (drmobile#222).
  */
@@ -94,7 +119,7 @@ export const useTrialEligibility = (packages: PurchasesPackage[]) => {
       try {
         let next: TrialOffers = {};
         if (Platform.OS === 'ios') {
-          next = await iosTrials(packages);
+          next = await withTimeout(iosTrials(packages), ELIGIBILITY_TIMEOUT_MS);
         } else {
           for (const pkg of packages) {
             const trial = androidTrial(pkg);

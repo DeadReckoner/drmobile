@@ -13,8 +13,6 @@ import { useToast } from '@/hooks/useToast';
 import { useTrialEligibility } from '@/hooks/useTrialEligibility';
 import { AnalyticsEvent, track } from '@/lib/analytics';
 import { TranslationKeysType } from '@/lib/localization/types/i18n.types';
-import { useAppSelector } from '@/store/hooks/store.hooks';
-import { selectDraftRoadmap } from '@/store/slices/roadmapDraftSlice';
 import { FeatureKeyType } from '@/store/types/billing.types';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -79,7 +77,6 @@ export const PaywallContent = ({
   const { showToast } = useToast();
   const { t } = useLocalization();
   const insets = useSafeAreaInsets();
-  const draftRoadmap = useAppSelector(selectDraftRoadmap);
 
   const [selectedPackage, setSelectedPackage] =
     useState<PurchasesPackage | null>(null);
@@ -137,13 +134,12 @@ export const PaywallContent = ({
     return undefined;
   }, [subscriptions, t]);
 
-  // A 402 from the server doesn't carry the goal; the roadmap being started
-  // is the draft one, so use its goal.
-  const goal =
-    goalParam ||
-    (feature === 'ai_roadmaps' && draftRoadmap?.type === 'ai_generated'
-      ? draftRoadmap.goal
-      : undefined);
+  // Only the "Start Roadmap" gate passes a goal. A 402 from the server
+  // carries none, and it can come from any AI roadmap (a task, a milestone),
+  // so there is no safe way to guess which goal it was about: those get the
+  // generic headline instead.
+  const goal = goalParam?.trim() || undefined;
+  const hasGoalHeadline = feature === 'ai_roadmaps' && !!goal;
 
   const { headline, subline } = useMemo((): {
     headline: string;
@@ -164,7 +160,7 @@ export const PaywallContent = ({
       }
       return {
         headline: goal
-          ? t('paywall.headlines.start_goal', { goal: goal.trim() })
+          ? t('paywall.headlines.start_goal', { goal })
           : t('paywall.headlines.ai_roadmaps'),
         subline: roadmapSubline,
       };
@@ -298,7 +294,14 @@ export const PaywallContent = ({
         </AppButton>
 
         <AppView center gap-8>
-          <AppText h3 textColor numberOfLines={2} style={styles.center}>
+          {/* Only a user's goal is cut off after two lines (drmobile#222).
+              The written headlines must show in full: in French one of them
+              needs three lines at 375 pt. */}
+          <AppText
+            h3
+            textColor
+            numberOfLines={hasGoalHeadline ? 2 : 3}
+            style={styles.center}>
             {headline}
           </AppText>
           {!!subline && (
