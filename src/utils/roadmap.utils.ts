@@ -174,17 +174,22 @@ export const transformRoadmap = (roadmap: RoadmapType): RoadmapType => {
       daysRemainingTillNextMilestone: 0,
     };
   }
-  const allTasks = milestones.flatMap((m) => m.tasks);
+  // The server leaves `tasks` out of a milestone that has none yet, which is
+  // every milestone of an AI roadmap after the current one. Treat a missing
+  // list as empty: reading it as-is threw, and the roadmap then showed 0%
+  // however many tasks were done.
+  const allTasks = milestones.flatMap((m) => m.tasks ?? []);
   const completedTasks = allTasks.filter(
     (t) => t.status === 'completed' || t.completed,
   );
 
   return {
     ...roadmap,
-    progress: Math.floor((completedTasks.length / allTasks.length) * 100),
-    daysRemainingTillNextMilestone:
-      activeMilestone?.tasks.filter(
-        (t) => t.status !== 'completed' && !t.completed,
-      ).length || 0,
+    progress: allTasks.length
+      ? Math.floor((completedTasks.length / allTasks.length) * 100)
+      : 0,
+    daysRemainingTillNextMilestone: (activeMilestone.tasks ?? []).filter(
+      (t) => t.status !== 'completed' && !t.completed,
+    ).length,
   };
 };
