@@ -225,6 +225,7 @@
       "q6_placeholder": "Any parts that needed more explanation?",
       "q7_label": "What should change moving forward?",
       "q7_placeholder": "Preferences for the next milestone, or changes in your priorities…",
+      "rating_label": "How would you rate this milestone overall? (1 to 10)",
       "submit_button": "Generate Next Milestone",
       "thank_you": "Thanks for the feedback. Generating your next milestone now — this usually takes a minute or two."
     },

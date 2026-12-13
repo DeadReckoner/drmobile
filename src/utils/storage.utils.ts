@@ -6,6 +6,36 @@ const STORAGE_KEYS = {
 } as const;
 
 /**
+ * When the app last asked for a store review. It lives here, not next to the
+ * review code, so sign-out can keep it without loading the native review
+ * module.
+ */
+export const STORE_REVIEW_LAST_PROMPTED_KEY =
+  '@dr/store_review_last_prompted_at';
+
+/**
+ * Values that belong to the device, not to the signed-in account, so they
+ * must survive a sign-out:
+ * - Apple only gives the user's name on the first sign-in.
+ * - The store review date enforces "at most once every 90 days", and a
+ *   sign-out or an expired session must not reset it.
+ */
+const KEYS_KEPT_ON_SIGNOUT = [
+  STORAGE_KEYS.APPLE_USER_NAME,
+  STORE_REVIEW_LAST_PROMPTED_KEY,
+];
+
+/** Clears local storage on sign-out, keeping the device-level values above. */
+export const clearStorageOnSignout = async (): Promise<void> => {
+  const kept = await AsyncStorage.multiGet(KEYS_KEPT_ON_SIGNOUT);
+  await AsyncStorage.clear();
+  const toRestore = kept.filter(
+    (entry): entry is [string, string] => entry[1] !== null,
+  );
+  if (toRestore.length) await AsyncStorage.multiSet(toRestore);
+};
+
+/**
  * Save Apple user's full name to local storage
  * Apple only provides the name on first login
  */

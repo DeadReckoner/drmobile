@@ -155,6 +155,7 @@
       "q6_placeholder": "¿Alguna parte que necesitó más explicación?",
       "q7_label": "¿Qué debería cambiar en adelante?",
       "q7_placeholder": "Preferencias para el próximo hito, o cambios en tus prioridades…",
+      "rating_label": "¿Cómo calificarías este hito en general? (del 1 al 10)",
       "submit_button": "Generar Próximo Hito",
       "thank_you": "Gracias por el feedback. Generando tu próximo hito ahora, esto suele tardar uno o dos minutos."
     },
