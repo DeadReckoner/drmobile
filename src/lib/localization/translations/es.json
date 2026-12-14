@@ -897,7 +897,8 @@
     },
     "error_banner": {
       "title": "Error en la importación",
-      "description": "Algo salió mal al importar tu plan."
+      "description": "Algo salió mal al importar tu plan.",
+      "dismiss": "Descartar"
     },
     "notes": {
       "title": "Resumen de importación",

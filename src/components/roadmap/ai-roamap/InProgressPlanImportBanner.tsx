@@ -1,11 +1,14 @@
+import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
 import { AppIcon } from '@/components/AppIcon';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppView } from '@/components/ui';
+import { useLocalization } from '@/hooks/useLocalization';
 import { TranslationKeysType } from '@/lib/localization/types/i18n.types';
 import { roadmapApi } from '@/store/apis/roadmapApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import {
+  dismissImportErrorAction,
   resetPlanImportAction,
   selectPlanImportCreatedRoadmap,
   selectPlanImportStatus,
@@ -18,6 +21,7 @@ import { Colors } from 'react-native-ui-lib';
 
 export const InProgressPlanImportBanner = () => {
   const dispatch = useAppDispatch();
+  const { t } = useLocalization();
   const status = useAppSelector(selectPlanImportStatus);
   const createdRoadmap = useAppSelector(selectPlanImportCreatedRoadmap);
 
@@ -99,12 +103,30 @@ export const InProgressPlanImportBanner = () => {
             <TranslatedText translationKey={bannerConfig.titleKey} />
             <TranslatedText xsm translationKey={bannerConfig.descriptionKey} />
           </AppView>
-          <AppIcon
-            set="Feather"
-            name="chevron-right"
-            size={20}
-            color={Colors.textSecondary}
-          />
+          {isError ? (
+            // A failed import stays until the app restarts or a new import
+            // starts, so give it a way out. Tapping the card itself still
+            // opens the import screen to try again.
+            <AppButton
+              onPress={() => dispatch(dismissImportErrorAction())}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t('plan_import.error_banner.dismiss')}>
+              <AppIcon
+                set="Feather"
+                name="x"
+                size={20}
+                color={Colors.textSecondary}
+              />
+            </AppButton>
+          ) : (
+            <AppIcon
+              set="Feather"
+              name="chevron-right"
+              size={20}
+              color={Colors.textSecondary}
+            />
+          )}
         </AppView>
       </AppCard>
     </AppView>

@@ -9,11 +9,7 @@ import { createAppSelector } from '@/store/hooks/store.hooks';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export type PlanImportStatus =
-  | 'idle'
-  | 'uploading'
-  | 'processing'
-  | 'completed'
-  | 'error';
+  'idle' | 'uploading' | 'processing' | 'completed' | 'error';
 
 interface SelectedFileType {
   uri: string;
@@ -113,6 +109,14 @@ const planImportSlice = createSlice({
       state.jobStatusResponse = null;
     },
 
+    // Clears a failed import. The chosen file and the context are kept, so
+    // the user can dismiss the error and still start the import again.
+    dismissImportErrorAction: (state) => {
+      if (state.status !== 'error') return;
+      state.status = 'idle';
+      state.error = null;
+    },
+
     markImportNotesShownAction: (state) => {
       state.importNotesShown = true;
     },
@@ -130,6 +134,7 @@ export const {
   setJobStatusAction,
   completeImportAction,
   setImportErrorAction,
+  dismissImportErrorAction,
   markImportNotesShownAction,
   resetPlanImportAction,
 } = planImportSlice.actions;
