@@ -9,7 +9,11 @@ import { createAppSelector } from '@/store/hooks/store.hooks';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
 export type PlanImportStatus =
-  'idle' | 'uploading' | 'processing' | 'completed' | 'error';
+  | 'idle'
+  | 'uploading'
+  | 'processing'
+  | 'completed'
+  | 'error';
 
 interface SelectedFileType {
   uri: string;

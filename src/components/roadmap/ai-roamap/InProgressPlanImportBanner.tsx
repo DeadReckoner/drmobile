@@ -71,13 +71,28 @@ export const InProgressPlanImportBanner = () => {
   const bannerConfig = getBannerConfig();
   const isCompleted = status === 'completed';
   const isError = status === 'error';
+  const dismissLabel = t('plan_import.error_banner.dismiss');
+
+  const handleDismiss = () => {
+    dispatch(dismissImportErrorAction());
+  };
 
   return (
     <AppView
       reanimated
       entering={Animations.Entry.FadeInDownWithSpring()}
       exiting={Animations.Exit.FadeOutDown()}>
-      <AppCard onPress={handlePress}>
+      {/* The card is one touchable, so on iOS VoiceOver treats it as a single
+          element and cannot focus the close button inside it. Offer dismiss
+          as an accessibility action on the card as well. */}
+      <AppCard
+        onPress={handlePress}
+        accessibilityActions={
+          isError ? [{ name: 'dismiss', label: dismissLabel }] : undefined
+        }
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'dismiss') handleDismiss();
+        }}>
         <AppView row centerV>
           <AppView
             bg-primary={!isCompleted && !isError}
@@ -108,10 +123,10 @@ export const InProgressPlanImportBanner = () => {
             // starts, so give it a way out. Tapping the card itself still
             // opens the import screen to try again.
             <AppButton
-              onPress={() => dispatch(dismissImportErrorAction())}
+              onPress={handleDismiss}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel={t('plan_import.error_banner.dismiss')}>
+              accessibilityLabel={dismissLabel}>
               <AppIcon
                 set="Feather"
                 name="x"
