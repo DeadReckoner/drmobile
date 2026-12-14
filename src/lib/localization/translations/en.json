@@ -897,7 +897,8 @@
     },
     "error_banner": {
       "title": "Plan Import Failed",
-      "description": "Something went wrong while importing your plan."
+      "description": "Something went wrong while importing your plan.",
+      "dismiss": "Dismiss"
     },
     "notes": {
       "title": "Import Summary",
