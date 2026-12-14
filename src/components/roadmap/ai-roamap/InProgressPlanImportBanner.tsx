@@ -1,11 +1,14 @@
+import { AppButton } from '@/components/AppButton';
 import { AppCard } from '@/components/AppCard';
 import { AppIcon } from '@/components/AppIcon';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppView } from '@/components/ui';
+import { useLocalization } from '@/hooks/useLocalization';
 import { TranslationKeysType } from '@/lib/localization/types/i18n.types';
 import { roadmapApi } from '@/store/apis/roadmapApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import {
+  dismissImportErrorAction,
   resetPlanImportAction,
   selectPlanImportCreatedRoadmap,
   selectPlanImportStatus,
@@ -18,6 +21,7 @@ import { Colors } from 'react-native-ui-lib';
 
 export const InProgressPlanImportBanner = () => {
   const dispatch = useAppDispatch();
+  const { t } = useLocalization();
   const status = useAppSelector(selectPlanImportStatus);
   const createdRoadmap = useAppSelector(selectPlanImportCreatedRoadmap);
 
@@ -67,13 +71,28 @@ export const InProgressPlanImportBanner = () => {
   const bannerConfig = getBannerConfig();
   const isCompleted = status === 'completed';
   const isError = status === 'error';
+  const dismissLabel = t('plan_import.error_banner.dismiss');
+
+  const handleDismiss = () => {
+    dispatch(dismissImportErrorAction());
+  };
 
   return (
     <AppView
       reanimated
       entering={Animations.Entry.FadeInDownWithSpring()}
       exiting={Animations.Exit.FadeOutDown()}>
-      <AppCard onPress={handlePress}>
+      {/* The card is one touchable, so on iOS VoiceOver treats it as a single
+          element and cannot focus the close button inside it. Offer dismiss
+          as an accessibility action on the card as well. */}
+      <AppCard
+        onPress={handlePress}
+        accessibilityActions={
+          isError ? [{ name: 'dismiss', label: dismissLabel }] : undefined
+        }
+        onAccessibilityAction={(event) => {
+          if (event.nativeEvent.actionName === 'dismiss') handleDismiss();
+        }}>
         <AppView row centerV>
           <AppView
             bg-primary={!isCompleted && !isError}
@@ -99,12 +118,30 @@ export const InProgressPlanImportBanner = () => {
             <TranslatedText translationKey={bannerConfig.titleKey} />
             <TranslatedText xsm translationKey={bannerConfig.descriptionKey} />
           </AppView>
-          <AppIcon
-            set="Feather"
-            name="chevron-right"
-            size={20}
-            color={Colors.textSecondary}
-          />
+          {isError ? (
+            // A failed import stays until the app restarts or a new import
+            // starts, so give it a way out. Tapping the card itself still
+            // opens the import screen to try again.
+            <AppButton
+              onPress={handleDismiss}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={dismissLabel}>
+              <AppIcon
+                set="Feather"
+                name="x"
+                size={20}
+                color={Colors.textSecondary}
+              />
+            </AppButton>
+          ) : (
+            <AppIcon
+              set="Feather"
+              name="chevron-right"
+              size={20}
+              color={Colors.textSecondary}
+            />
+          )}
         </AppView>
       </AppCard>
     </AppView>

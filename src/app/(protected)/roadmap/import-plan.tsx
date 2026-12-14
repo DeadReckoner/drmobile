@@ -17,6 +17,7 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
 import { resetCreationStateAction } from '@/store/slices/aiRoadmapCreationSlice';
 import {
   clearSelectedFileAction,
+  dismissImportErrorAction,
   selectIsPlanImporting,
   selectPlanImportContext,
   selectPlanImportCreatedRoadmap,
@@ -304,34 +305,49 @@ const ImportPlan = () => {
               reanimated
               entering={Animations.Entry.FadeInDownWithSpring()}
               exiting={Animations.Exit.FadeOutDown()}>
-              <AppButton
-                onPress={handleRetry}
-                backgroundColor={Colors.error}
-                paddingH-20
-                paddingV-12
-                br40
-                row
-                centerV
-                gap-8>
-                <AppIcon
-                  set="Feather"
-                  name="refresh-cw"
-                  size={16}
-                  color={Colors.white}
-                />
-                <Divider />
-                <AppView flex>
-                  <AppText body2 light lightregular textColor>
-                    {error}
-                  </AppText>
-                  <TranslatedText
-                    body2
-                    light
-                    translationKey="ai_roadmap.retry_creation"
+              <AppView row centerV gap-8>
+                <AppButton
+                  flex
+                  onPress={handleRetry}
+                  backgroundColor={Colors.error}
+                  paddingH-20
+                  paddingV-12
+                  br40
+                  row
+                  centerV
+                  gap-8>
+                  <AppIcon
+                    set="Feather"
+                    name="refresh-cw"
+                    size={16}
                     color={Colors.white}
                   />
-                </AppView>
-              </AppButton>
+                  <Divider />
+                  <AppView flex>
+                    <AppText body2 light lightregular textColor>
+                      {error}
+                    </AppText>
+                    <TranslatedText
+                      body2
+                      light
+                      translationKey="ai_roadmap.retry_creation"
+                      color={Colors.white}
+                    />
+                  </AppView>
+                </AppButton>
+                <AppButton
+                  onPress={() => dispatch(dismissImportErrorAction())}
+                  hitSlop={12}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('plan_import.error_banner.dismiss')}>
+                  <AppIcon
+                    set="Feather"
+                    name="x"
+                    size={20}
+                    color={Colors.textSecondary}
+                  />
+                </AppButton>
+              </AppView>
             </AppView>
           )}
 

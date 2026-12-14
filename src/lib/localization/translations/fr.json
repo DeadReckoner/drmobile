@@ -897,7 +897,8 @@
     },
     "error_banner": {
       "title": "Échec de l'importation",
-      "description": "Une erreur s'est produite lors de l'importation de votre plan."
+      "description": "Une erreur s'est produite lors de l'importation de votre plan.",
+      "dismiss": "Ignorer"
     },
     "notes": {
       "title": "Résumé de l'importation",
