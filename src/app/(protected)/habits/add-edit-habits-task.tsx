@@ -7,6 +7,8 @@ import { AppList } from '@/components/AppList';
 import { AppModal } from '@/components/AppModal';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import { Divider } from '@/components/Divider';
+import { AnchorNoFriendsState } from '@/components/friends/AnchorNoFriendsState';
+import { InviteFriendsView } from '@/components/friends/InviteFriendsView';
 import { HabitInfoItem } from '@/components/HabitInfoItem';
 import { HeaderWithBack } from '@/components/HeaderWithBack';
 import { LineDivider } from '@/components/LineDivider';
@@ -64,6 +66,7 @@ const AddEditHabitTask = () => {
     useRemoveHabitAnchorMutation();
 
   const [isAnchorSheetVisible, setIsAnchorSheetVisible] = useState(false);
+  const [showInviteView, setShowInviteView] = useState(false);
   const [processingFriendId, setProcessingFriendId] = useState<string | null>(
     null,
   );
@@ -373,35 +376,47 @@ const AddEditHabitTask = () => {
 
       <AppModal
         visible={isAnchorSheetVisible}
-        setIsVisible={setIsAnchorSheetVisible}>
-        <AppView paddingB-20 paddingT-10>
-          <AppView row spread centerV marginB-20>
-            <TranslatedText
-              heading
-              translationKey={
-                isAnchorAssigned
-                  ? 'roadmap.manage_anchor'
-                  : 'roadmap.select_anchor'
-              }
-            />
-            <AppButton onPress={() => setIsAnchorSheetVisible(false)}>
-              <AppIcon set="Feather" name="x" size={24} />
-            </AppButton>
-          </AppView>
-          {isModalContentLoading && <Loader />}
-          {!isModalContentLoading && (
-            <AppView>
-              <AppList
-                data={filteredFriends}
-                renderItem={renderAnchorItem}
-                extraData={[processingFriendId]}
-                ItemSeparatorComponent={() => <Divider />}
-                keyExtractor={(item) => item.friendship_id}
-                estimatedItemSize={70}
+        setIsVisible={(visible) => {
+          if (!visible) setShowInviteView(false);
+          setIsAnchorSheetVisible(visible);
+        }}>
+        {showInviteView ? (
+          <InviteFriendsView onBack={() => setShowInviteView(false)} />
+        ) : (
+          <AppView paddingB-20 paddingT-10>
+            <AppView row spread centerV marginB-20>
+              <TranslatedText
+                heading
+                translationKey={
+                  isAnchorAssigned
+                    ? 'roadmap.manage_anchor'
+                    : 'roadmap.select_anchor'
+                }
               />
+              <AppButton onPress={() => setIsAnchorSheetVisible(false)}>
+                <AppIcon set="Feather" name="x" size={24} />
+              </AppButton>
             </AppView>
-          )}
-        </AppView>
+            {isModalContentLoading && <Loader />}
+            {!isModalContentLoading && (
+              <AppView>
+                <AppList
+                  data={filteredFriends}
+                  renderItem={renderAnchorItem}
+                  extraData={[processingFriendId]}
+                  ItemSeparatorComponent={() => <Divider />}
+                  keyExtractor={(item) => item.friendship_id}
+                  estimatedItemSize={70}
+                  ListEmptyComponent={() => (
+                    <AnchorNoFriendsState
+                      onAddFriends={() => setShowInviteView(true)}
+                    />
+                  )}
+                />
+              </AppView>
+            )}
+          </AppView>
+        )}
       </AppModal>
     </>
   );
