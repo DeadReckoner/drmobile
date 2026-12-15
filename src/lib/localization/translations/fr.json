@@ -23,6 +23,24 @@
     "go_to_login": "Aller à la Connexion",
     "continue_with_google": "Continuer avec Google",
     "use_email": "Utiliser l’e-mail",
+    "app_name": "Dead Reckoner",
+    "welcome_headline_lead": "Un rappel d’application n’est pas de la responsabilité.",
+    "welcome_headline_punch": "Une personne, si.",
+    "welcome_tagline": "Fixez l’objectif. Obtenez la feuille de route. Choisissez votre Anchor.",
+    "terms_notice": {
+      "before": "En continuant, vous acceptez les ",
+      "terms": "Conditions",
+      "middle": " et la ",
+      "privacy": "Politique de confidentialité",
+      "after": "."
+    },
+    "name_step": {
+      "label": "Votre nom",
+      "placeholder": "Entrez votre nom",
+      "helper": "C’est ainsi que votre Anchor vous voit.",
+      "continue": "Continuer",
+      "required": "Veuillez entrer votre nom"
+    },
     "send_reset_email": "Envoyer l’e-mail de réinitialisation",
     "reset_password": "Réinitialiser le mot de passe",
     "reset_password_subtitle": "Définissez votre nouveau mot de passe pour retrouver un accès sécurisé à votre compte.",
