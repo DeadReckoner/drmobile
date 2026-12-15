@@ -23,6 +23,24 @@
     "go_to_login": "Go to Login",
     "continue_with_google": "Continue with Google",
     "use_email": "Use email",
+    "app_name": "Dead Reckoner",
+    "welcome_headline_lead": "An app reminder isn’t accountability.",
+    "welcome_headline_punch": "A person is.",
+    "welcome_tagline": "Set the goal. Get the roadmap. Pick your Anchor.",
+    "terms_notice": {
+      "before": "By continuing you agree to the ",
+      "terms": "Terms",
+      "middle": " and ",
+      "privacy": "Privacy Policy",
+      "after": "."
+    },
+    "name_step": {
+      "label": "Your name",
+      "placeholder": "Enter your name",
+      "helper": "This is how your Anchor sees you.",
+      "continue": "Continue",
+      "required": "Please enter your name"
+    },
     "send_reset_email": "Send Reset Email",
     "reset_password": "Reset Password",
     "reset_password_subtitle": "Set your new password to securely regain access to your account.",

@@ -41,11 +41,16 @@ const createUpdateProfileValidationSchema = (
       .trim()
       .min(2, t('authentication.update_profile.first_name_min_length'))
       .required(t('authentication.update_profile.first_name_required')),
+    // Optional: the name step after sign up asks for one "Your name" field,
+    // so someone who gave a single name has no last name to fill in here.
     last_name: Yup.string()
       .label(t('authentication.last_name'))
       .trim()
-      .min(2, t('authentication.update_profile.last_name_min_length'))
-      .required(t('authentication.update_profile.last_name_required')),
+      .test(
+        'min-length-if-given',
+        t('authentication.update_profile.last_name_min_length'),
+        (value) => !value || value.length >= 2,
+      ),
     email: Yup.string()
       .label(email)
       .matches(VALIDATION_RULES.email, isInvalidMessage(email, t))
@@ -110,7 +115,8 @@ export const UpdateProfileForm = ({
           await deleteUserImage().unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: '',
             },
@@ -130,7 +136,8 @@ export const UpdateProfileForm = ({
           }).unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: response.profile_image_url || user.avatar,
             },
@@ -147,7 +154,8 @@ export const UpdateProfileForm = ({
           }).unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: user.avatar || '',
             },
