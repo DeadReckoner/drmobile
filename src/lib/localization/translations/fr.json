@@ -35,6 +35,7 @@
       "invalid_credentials": "E-mail ou mot de passe incorrect.",
       "email_exists": "Cet e-mail est déjà enregistré. Connectez-vous pour continuer.",
       "email_not_confirmed": "Veuillez confirmer votre e-mail avant de vous connecter.",
+      "confirmation_link_invalid": "Ce lien de confirmation a expiré ou a déjà été utilisé. Connectez-vous avec votre e-mail et votre mot de passe.",
       "email_address_invalid": "Veuillez entrer une adresse e-mail valide.",
       "weak_password": "Votre mot de passe est trop faible. Choisissez-en un plus fort.",
       "user_not_found": "Aucun utilisateur trouvé avec ces identifiants.",
