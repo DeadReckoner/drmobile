@@ -1,8 +1,15 @@
+import { supabaseClient } from '@/lib/supabase/supabaseClient';
 import { getWebsocketPath } from '@/store/apis/messagesApi';
 import { WebSocketOutgoingFrameType } from '@/store/apis/types/messagesApi.types';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
+import {
+  ChatSocket,
+  ChatSocketLike,
+  createChatSocket,
+} from '@/utils/chatSocket.utils';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 export type WebSocketStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -19,6 +26,15 @@ interface UseWebSocketReturn {
   isConnected: boolean;
 }
 
+/**
+ * The session's current access token. Supabase refreshes it first if it has
+ * expired, so this is what a refused chat connection should retry with.
+ */
+const getCurrentAccessToken = async () => {
+  const { data } = await supabaseClient.auth.getSession();
+  return data.session?.access_token;
+};
+
 export const useWebSocket = ({
   threadId,
   onMessage,
@@ -26,89 +42,63 @@ export const useWebSocket = ({
   enabled = true,
 }: UseWebSocketOptions): UseWebSocketReturn => {
   const user = useAppSelector(selectUser);
-  const wsRef = useRef<WebSocket | null>(null);
   const [status, setStatus] = useState<WebSocketStatus>('disconnected');
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  const reconnectAttemptsRef = useRef(0);
-  const maxReconnectAttempts = 5;
-  const reconnectDelay = 3000;
+  const socketRef = useRef<ChatSocket | null>(null);
 
-  const connect = useCallback(() => {
-    if (!enabled || !threadId || !user.access_token) {
-      return;
-    }
-
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
-    }
-
-    try {
-      setStatus('connecting');
-      const url = getWebsocketPath(threadId);
-
-      const ws = new WebSocket(url, null, {
-        headers: {
-          Authorization: `Bearer ${user.access_token}`,
-        },
-      });
-
-      ws.onopen = () => {
-        setStatus('connected');
-        reconnectAttemptsRef.current = 0;
-      };
-
-      ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          onMessage?.(data);
-        } catch {}
-      };
-
-      ws.onerror = (error) => {
-        onError?.(error);
-        setStatus('disconnected');
-      };
-
-      ws.onclose = () => {
-        setStatus('disconnected');
-        wsRef.current = null;
-
-        if (enabled && reconnectAttemptsRef.current < maxReconnectAttempts) {
-          reconnectAttemptsRef.current += 1;
-          reconnectTimeoutRef.current = setTimeout(() => {
-            connect();
-          }, reconnectDelay);
-        }
-      };
-
-      wsRef.current = ws;
-    } catch {
-      setStatus('disconnected');
-    }
-  }, [enabled, threadId, user.access_token, onMessage, onError]);
-
-  const sendMessage = useCallback((frame: WebSocketOutgoingFrameType) => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify(frame));
-    }
-  }, []);
+  // The connection reads the newest token and handlers through refs. A token
+  // refresh or a re-created handler then doesn't tear down a working
+  // connection: the server checks the token once, when the connection opens.
+  const tokenRef = useRef(user.access_token);
+  const onMessageRef = useRef(onMessage);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
-    if (enabled) {
-      connect();
-    }
+    tokenRef.current = user.access_token;
+    onMessageRef.current = onMessage;
+    onErrorRef.current = onError;
+  });
+
+  const hasToken = !!user.access_token;
+
+  useEffect(() => {
+    if (!enabled || !threadId || !hasToken) return;
+
+    const socket = createChatSocket({
+      getUrl: () => getWebsocketPath(threadId),
+      getToken: () => tokenRef.current,
+      refreshToken: getCurrentAccessToken,
+      createSocket: (url, token) =>
+        new WebSocket(url, null, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }) as unknown as ChatSocketLike,
+      onStatus: setStatus,
+      onMessage: (data) => onMessageRef.current?.(data),
+      onError: (error) => onErrorRef.current?.(error as Event),
+    });
+
+    socketRef.current = socket;
+    socket.start();
+
+    // Coming back to the app: don't sit out the rest of a retry wait.
+    const appStateSubscription = AppState.addEventListener(
+      'change',
+      (nextState) => {
+        if (nextState === 'active') socket.reconnectNow();
+      },
+    );
 
     return () => {
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current);
-      }
-      if (wsRef.current) {
-        wsRef.current.close();
-        wsRef.current = null;
-      }
+      appStateSubscription.remove();
+      socket.stop();
+      socketRef.current = null;
     };
-  }, [connect, enabled]);
+  }, [enabled, threadId, hasToken]);
+
+  const sendMessage = useCallback((frame: WebSocketOutgoingFrameType) => {
+    socketRef.current?.send(frame);
+  }, []);
 
   return {
     sendMessage,
