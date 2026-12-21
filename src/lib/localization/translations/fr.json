@@ -613,6 +613,8 @@
     "manage_anchor": "Gérer l'ancre",
     "manage_anchors": "Gérer les ancres",
     "anchor_removed_successfully": "Ancre supprimée avec succès",
+    "anchor_not_in_friends": "Cette ancre ne fait plus partie de votre liste d'amis.",
+    "remove_anchor": "Supprimer l'ancre",
     "nudge_sent": "Rappel envoyé !",
     "nudge_failed": "Échec de l'envoi du rappel",
     "send_nudge": "Envoyer un rappel",

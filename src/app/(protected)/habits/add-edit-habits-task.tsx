@@ -8,6 +8,7 @@ import { AppModal } from '@/components/AppModal';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import { Divider } from '@/components/Divider';
 import { AnchorNoFriendsState } from '@/components/friends/AnchorNoFriendsState';
+import { AnchorNotInFriendsState } from '@/components/friends/AnchorNotInFriendsState';
 import { InviteFriendsView } from '@/components/friends/InviteFriendsView';
 import { HabitInfoItem } from '@/components/HabitInfoItem';
 import { HeaderWithBack } from '@/components/HeaderWithBack';
@@ -403,15 +404,24 @@ const AddEditHabitTask = () => {
                 <AppList
                   data={filteredFriends}
                   renderItem={renderAnchorItem}
-                  extraData={[processingFriendId]}
+                  extraData={[processingFriendId, anchorID, isRemovingAnchor]}
                   ItemSeparatorComponent={() => <Divider />}
                   keyExtractor={(item) => item.friendship_id}
                   estimatedItemSize={70}
-                  ListEmptyComponent={() => (
-                    <AnchorNoFriendsState
-                      onAddFriends={() => setShowInviteView(true)}
-                    />
-                  )}
+                  ListEmptyComponent={() =>
+                    // An empty list with an Anchor assigned means that person
+                    // is no longer a friend, not that the user has no friends.
+                    anchorID ? (
+                      <AnchorNotInFriendsState
+                        isRemoving={isRemovingAnchor}
+                        onRemoveAnchor={() => onRemoveAnchor(anchorID)}
+                      />
+                    ) : (
+                      <AnchorNoFriendsState
+                        onAddFriends={() => setShowInviteView(true)}
+                      />
+                    )
+                  }
                 />
               </AppView>
             )}
