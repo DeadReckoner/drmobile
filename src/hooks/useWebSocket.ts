@@ -3,10 +3,12 @@ import { getWebsocketPath } from '@/store/apis/messagesApi';
 import { WebSocketOutgoingFrameType } from '@/store/apis/types/messagesApi.types';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectUser } from '@/store/slices/authSlice';
+import { refreshUserSession } from '@/utils/auth.utils';
 import {
   ChatSocket,
   ChatSocketLike,
   createChatSocket,
+  createChatTokenRefresher,
 } from '@/utils/chatSocket.utils';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -26,13 +28,21 @@ interface UseWebSocketReturn {
   isConnected: boolean;
 }
 
-/**
- * The session's current access token. Supabase refreshes it first if it has
- * expired, so this is what a refused chat connection should retry with.
- */
-const getCurrentAccessToken = async () => {
+/** The access token the Supabase client currently holds. */
+const getSessionAccessToken = async () => {
   const { data } = await supabaseClient.auth.getSession();
   return data.session?.access_token;
+};
+
+/**
+ * A new access token from the auth server, the same way a refused API request
+ * gets one. A failed refresh is left alone here: it may only mean the phone is
+ * offline, and the API layer already signs the user out when the session is
+ * really gone.
+ */
+const forceRefreshAccessToken = async () => {
+  const session = await refreshUserSession();
+  return session?.access_token;
 };
 
 export const useWebSocket = ({
@@ -66,7 +76,10 @@ export const useWebSocket = ({
     const socket = createChatSocket({
       getUrl: () => getWebsocketPath(threadId),
       getToken: () => tokenRef.current,
-      refreshToken: getCurrentAccessToken,
+      refreshToken: createChatTokenRefresher({
+        getSessionToken: getSessionAccessToken,
+        forceRefresh: forceRefreshAccessToken,
+      }),
       createSocket: (url, token) =>
         new WebSocket(url, null, {
           headers: {

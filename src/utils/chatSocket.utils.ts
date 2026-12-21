@@ -24,10 +24,12 @@ export interface ChatSocketOptions {
   /** The newest login token the app knows about. */
   getToken: () => string | undefined;
   /**
-   * Asks the auth client for a current token, refreshing it if it has expired.
-   * Called only after a connection failed before it ever opened.
+   * Asks for a token to replace the one a failed attempt used. Called only
+   * after a connection failed before it ever opened, with that attempt's token.
    */
-  refreshToken: () => Promise<string | undefined>;
+  refreshToken: (
+    _refusedToken: string | undefined,
+  ) => Promise<string | undefined>;
   createSocket: (_url: string, _token: string) => ChatSocketLike;
   onStatus: (_status: ChatSocketStatus) => void;
   onMessage: (_data: unknown) => void;
@@ -49,6 +51,64 @@ export interface ChatSocket {
 export const CHAT_RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 const SOCKET_OPEN = 1;
+
+/**
+ * How long to wait before forcing another refresh for a token that was itself
+ * the result of a forced refresh.
+ */
+export const CHAT_FORCED_REFRESH_RETRY_MS = 10 * 60 * 1000;
+
+export interface ChatTokenRefresherOptions {
+  /** The session's token as the auth client holds it (no network call). */
+  getSessionToken: () => Promise<string | undefined>;
+  /** Fetches a new token from the auth server, whatever the local clock says. */
+  forceRefresh: () => Promise<string | undefined>;
+  now?: () => number;
+}
+
+/**
+ * Builds the `refreshToken` for a chat socket.
+ *
+ * The auth client only refreshes a token it believes has expired, judged by
+ * the phone's clock. The server can refuse a token the phone still trusts (a
+ * clock that runs behind, a session revoked on the server), so when the client
+ * has nothing newer than the refused token, a refresh is forced.
+ *
+ * A token that came straight from a forced refresh and was refused anyway is
+ * not a token problem (the server is down, or the user left the thread), so it
+ * is not refreshed again until CHAT_FORCED_REFRESH_RETRY_MS has passed.
+ */
+export const createChatTokenRefresher = (
+  options: ChatTokenRefresherOptions,
+) => {
+  const now = options.now ?? (() => Date.now());
+  let lastForcedToken: string | undefined;
+  let lastForcedAt = 0;
+
+  return async (refusedToken: string | undefined) => {
+    let current: string | undefined;
+    try {
+      current = await options.getSessionToken();
+    } catch {}
+    if (current && current !== refusedToken) return current;
+
+    if (
+      refusedToken &&
+      refusedToken === lastForcedToken &&
+      now() - lastForcedAt < CHAT_FORCED_REFRESH_RETRY_MS
+    ) {
+      return current;
+    }
+
+    let forced: string | undefined;
+    try {
+      forced = await options.forceRefresh();
+    } catch {}
+    lastForcedToken = forced;
+    lastForcedAt = now();
+    return forced ?? current;
+  };
+};
 
 export const createChatSocket = (options: ChatSocketOptions): ChatSocket => {
   const setTimer =
@@ -122,7 +182,7 @@ export const createChatSocket = (options: ChatSocketOptions): ChatSocket => {
     // before trying again, so the retries don't all repeat the same refusal.
     if (!hadOpened && (!token || token === usedToken)) {
       try {
-        token = (await options.refreshToken()) ?? token;
+        token = (await options.refreshToken(usedToken)) ?? token;
       } catch {}
       if (!running || thisAttempt !== attempt) return;
     }
