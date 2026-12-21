@@ -1,10 +1,6 @@
 import { supabaseClient } from '@/lib/supabase/supabaseClient';
 
-/**
- * Attempts to refresh the current user's session using the refresh token
- * @returns Promise with session data or null if refresh failed
- */
-export const refreshUserSession = async () => {
+const refreshSessionOnce = async () => {
   try {
     const refreshPromise = supabaseClient.auth.refreshSession();
     const timeoutPromise = new Promise((_, reject) => {
@@ -23,6 +19,24 @@ export const refreshUserSession = async () => {
   } catch {
     return null;
   }
+};
+
+let refreshInFlight: ReturnType<typeof refreshSessionOnce> | null = null;
+
+/**
+ * Attempts to refresh the current user's session using the refresh token.
+ * Callers that ask while a refresh is already running (API requests and the
+ * chat connection can both be refused at the same moment) share that one
+ * refresh instead of each rotating the refresh token.
+ * @returns Promise with session data or null if refresh failed
+ */
+export const refreshUserSession = () => {
+  if (!refreshInFlight) {
+    refreshInFlight = refreshSessionOnce().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
 };
 
 /**
