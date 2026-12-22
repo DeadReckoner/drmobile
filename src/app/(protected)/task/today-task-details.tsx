@@ -14,6 +14,7 @@ import { useAppSelector } from '@/store/hooks/store.hooks';
 import { selectSelectedTask } from '@/store/slices/roadmapDraftSlice';
 import { Animations } from '@/utils/animation.utils';
 import { getApiErrorMessage } from '@/utils/apiErrors.utils';
+import { router } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
@@ -48,6 +49,16 @@ const TodayTaskDetails = () => {
       });
     }
   }, [task, completeAllSteps, showToast, t]);
+
+  // Once every step is checked off, let the user leave from the bottom of the
+  // screen instead of scrolling back up to the header arrow.
+  const handleDone = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(protected)/(tabs)');
+    }
+  }, []);
 
   return (
     <AppScreen>
@@ -95,7 +106,9 @@ const TodayTaskDetails = () => {
             <AppView reanimated entering={Animations.Entry.FadeInDown()}>
               <StepsList mode="view" />
               <Divider />
-              {task?.status !== 'completed' && (
+              {task?.status === 'completed' ? (
+                <PrimaryButton label="common.done" onPress={handleDone} />
+              ) : (
                 <PrimaryButton
                   label="roadmap.complete_all_steps"
                   onPress={handleCompleteAll}
