@@ -1,20 +1,16 @@
 import { AppIcon } from '@/components/AppIcon';
 import { AppScreen } from '@/components/AppScreen';
-import { NameStep } from '@/components/auth/NameStep';
 import { BottomTabBarButton } from '@/components/BottomTabBarButton';
 import { OnboardingIntroModal } from '@/components/onboarding/OnboardingIntroModal';
 import { AiRoadmapGenerationManager } from '@/components/roadmap/ai-roamap/AiRoadmapGenerationManager';
-import { Loader } from '@/components/Loader';
 import { AppView } from '@/components/ui';
 import { useLocalization } from '@/hooks/useLocalization';
-import { useGetMyProfileQuery } from '@/hooks/user';
 import { useGetThreadsQuery } from '@/store/apis/messagesApi';
 import { useAppSelector } from '@/store/hooks/store.hooks';
 import {
   resetDraftAction,
   setShouldSyncWithServerAction,
 } from '@/store/slices/roadmapDraftSlice';
-import { selectUser } from '@/store/slices/authSlice';
 import { selectTheme } from '@/store/slices/settingsSlice';
 import { store } from '@/store/store';
 import { Tabs } from 'expo-router';
@@ -61,27 +57,6 @@ export default function TabLayout() {
     refetchOnReconnect: true,
   });
   const hadUnreadMessages = data?.some((thread) => thread.total_unread > 0);
-
-  // No one gets into the app without a name. The sign-in account may not
-  // carry one (email sign up asks only for email and password) while the
-  // server row does, and fetching the profile copies the server's name in, so
-  // wait for that before deciding to ask.
-  const user = useAppSelector(selectUser);
-  const { isLoading: isProfileLoading, isFetching: isProfileFetching } =
-    useGetMyProfileQuery(undefined, {
-      refetchOnMountOrArgChange: true,
-      skip: !user?.id,
-    });
-  if (!user?.name?.trim()) {
-    if (isProfileLoading || isProfileFetching) {
-      return (
-        <AppScreen>
-          <Loader transparent />
-        </AppScreen>
-      );
-    }
-    return <NameStep />;
-  }
 
   return (
     <AppScreen paddingH-0>
