@@ -39,7 +39,7 @@ const isEmailConfirmationLink = (url: string | null): url is string =>
 // already acted on. Otherwise signing out later would bounce to Log In again.
 let handledConfirmationUrl: string | null = null;
 
-const LOGO_SIZE = 48;
+const LOGO_SIZE = 56;
 
 const Welcome = () => {
   const { t } = useLocalization();
