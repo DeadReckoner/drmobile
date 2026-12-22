@@ -33,6 +33,7 @@ interface UpdateProfileFormProps {
 
 const createUpdateProfileValidationSchema = (
   t: (_: TranslationKeysType) => string,
+  hasSavedLastName: boolean,
 ) => {
   const email = t('authentication.your_email');
   return Yup.object({
@@ -43,9 +44,18 @@ const createUpdateProfileValidationSchema = (
       .required(t('authentication.update_profile.first_name_required')),
     // Optional: the name step after sign up asks for one "Your name" field,
     // so someone who gave a single name has no last name to fill in here.
+    // A saved last name can be changed but not cleared: the server skips
+    // empty fields on update, so clearing it would look saved here while
+    // friends keep seeing the old name and the next profile fetch brings it
+    // back.
     last_name: Yup.string()
       .label(t('authentication.last_name'))
       .trim()
+      .test(
+        'required-if-saved',
+        t('authentication.update_profile.last_name_required'),
+        (value) => !hasSavedLastName || !!value,
+      )
       .test(
         'min-length-if-given',
         t('authentication.update_profile.last_name_min_length'),
@@ -106,7 +116,10 @@ export const UpdateProfileForm = ({
       last_name: initialLastName,
       email: user.email || '',
     },
-    validationSchema: createUpdateProfileValidationSchema(t),
+    validationSchema: createUpdateProfileValidationSchema(
+      t,
+      !!initialLastName.trim(),
+    ),
     enableReinitialize: true,
     onSubmit: async (values) => {
       setIsLoading(true);
