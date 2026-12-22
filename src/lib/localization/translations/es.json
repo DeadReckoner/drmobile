@@ -86,9 +86,7 @@
       "updating": "Actualizando perfil..."
     },
     "update_profile": {
-      "first_name_min_length": "El nombre debe tener al menos 2 caracteres",
       "first_name_required": "El nombre es obligatorio",
-      "last_name_min_length": "El apellido debe tener al menos 2 caracteres",
       "last_name_required": "El apellido es obligatorio",
       "profile_updated_success": "Perfil actualizado exitosamente",
       "delete_photo": "Eliminar foto",

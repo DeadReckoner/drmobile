@@ -86,9 +86,7 @@
       "updating": "Mise à jour du profil..."
     },
     "update_profile": {
-      "first_name_min_length": "Le prénom doit contenir au moins 2 caractères",
       "first_name_required": "Le prénom est requis",
-      "last_name_min_length": "Le nom doit contenir au moins 2 caractères",
       "last_name_required": "Le nom est requis",
       "profile_updated_success": "Profil mis à jour avec succès",
       "delete_photo": "Supprimer la photo",

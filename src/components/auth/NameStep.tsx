@@ -51,25 +51,12 @@ export const NameStep = () => {
   const formik = useFormik({
     initialValues: { name: '' },
     validationSchema: Yup.object({
-      // Same limits as Edit Profile, so a name accepted here can be saved
-      // there later without first being "fixed".
+      // Any non-empty name is accepted, including one-letter parts such as
+      // "Malcolm X" or "A Smith". This step can't be skipped, so it must not
+      // turn a real name away. Edit Profile has the same rule.
       name: Yup.string()
         .trim()
-        .required(t('authentication.name_step.required'))
-        .test(
-          'first-name-min-length',
-          t('authentication.update_profile.first_name_min_length'),
-          (value) =>
-            !value?.trim() || splitFullName(value).firstName.length >= 2,
-        )
-        .test(
-          'last-name-min-length',
-          t('authentication.update_profile.last_name_min_length'),
-          (value) => {
-            const { lastName } = splitFullName(value ?? '');
-            return !lastName || lastName.length >= 2;
-          },
-        ),
+        .required(t('authentication.name_step.required')),
     }),
     onSubmit: async ({ name }) => {
       const { fullName, firstName, lastName } = splitFullName(name);
