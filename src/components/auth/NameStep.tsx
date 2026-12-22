@@ -20,6 +20,15 @@ import {
 } from 'react-native-keyboard-controller';
 import * as Yup from 'yup';
 
+// The server keeps first and last name apart. One field is easier to fill in,
+// so split on the first space, the same way the server splits a full name from
+// Apple or Google.
+const splitFullName = (name: string) => {
+  const fullName = name.trim().replace(/\s+/g, ' ');
+  const [firstName = '', ...rest] = fullName.split(' ');
+  return { fullName, firstName, lastName: rest.join(' ') };
+};
+
 // Shown once, right after sign-in, to anyone whose account has no name yet:
 // in practice people who signed up with email, since Apple and Google usually
 // hand us a name. It replaces the whole tab screen, so there is no way into
@@ -36,21 +45,33 @@ export const NameStep = () => {
   const formik = useFormik({
     initialValues: { name: '' },
     validationSchema: Yup.object({
+      // Same limits as Edit Profile, so a name accepted here can be saved
+      // there later without first being "fixed".
       name: Yup.string()
         .trim()
-        .required(t('authentication.name_step.required')),
+        .required(t('authentication.name_step.required'))
+        .test(
+          'first-name-min-length',
+          t('authentication.update_profile.first_name_min_length'),
+          (value) =>
+            !value?.trim() || splitFullName(value).firstName.length >= 2,
+        )
+        .test(
+          'last-name-min-length',
+          t('authentication.update_profile.last_name_min_length'),
+          (value) => {
+            const { lastName } = splitFullName(value ?? '');
+            return !lastName || lastName.length >= 2;
+          },
+        ),
     }),
     onSubmit: async ({ name }) => {
-      const fullName = name.trim().replace(/\s+/g, ' ');
-      // The server keeps first and last name apart. One field is easier to
-      // fill in, so split on the first space, the same way the server splits
-      // a full name from Apple or Google.
-      const [firstName, ...rest] = fullName.split(' ');
+      const { fullName, firstName, lastName } = splitFullName(name);
       setIsLoading(true);
       try {
         await updateUser({
           first_name: firstName,
-          last_name: rest.join(' '),
+          last_name: lastName,
         }).unwrap();
         // Also store it on the sign-in account, which is where the app reads
         // the name from the next time it starts.

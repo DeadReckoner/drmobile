@@ -4,7 +4,7 @@ import { loginRevenueCat } from '@/lib/revenueCat';
 import { supabaseClient } from '@/lib/supabase/supabaseClient';
 import { useAppDispatch } from '@/store/hooks/store.hooks';
 import { setAuthUserAction } from '@/store/slices/authSlice';
-import { persistedStore } from '@/store/store';
+import { persistedStore, store } from '@/store/store';
 import { getApiErrorMessage, handleSignout } from '@/utils/apiErrors.utils';
 import * as Sentry from '@sentry/react-native';
 import { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
@@ -53,9 +53,17 @@ export const useSupabaseAutoRefresh = () => {
     (sessionUser: User, access_token: string) => {
       if (!sessionUser) return;
       const email = sessionUser.user_metadata?.email || sessionUser.email || '';
+      // The sign-in account doesn't always carry a name: someone who signed up
+      // with email has it only on the server, and the profile fetch copies it
+      // into the store. This runs on every token refresh, so keep that name
+      // for the same user instead of blanking it, which would send them back
+      // to the name step about once an hour.
+      const knownUser = store.getState().auth.user;
+      const knownName = knownUser?.id === sessionUser.id ? knownUser.name : '';
       const name =
         sessionUser.user_metadata?.full_name ||
         sessionUser.user_metadata?.name ||
+        knownName ||
         '';
       Sentry.setUser({ email: email, id: sessionUser.id, username: name });
       dispatch(

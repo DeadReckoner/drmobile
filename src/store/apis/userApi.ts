@@ -110,7 +110,7 @@ export const userApi = api.injectEndpoints({
         dispatch(
           setAuthUserAction({
             ...state.auth.user,
-            name: `${data.first_name} ${data.last_name}`.trim(),
+            name: `${data.first_name || ''} ${data.last_name || ''}`.trim(),
             email: data.email,
             avatar: data.profile_image_url || state.auth.user.avatar,
           }),
