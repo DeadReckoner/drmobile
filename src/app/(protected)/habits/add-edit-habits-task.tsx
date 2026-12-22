@@ -20,7 +20,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppText, AppView } from '@/components/ui';
 import { WeekdaySelector } from '@/components/WeekdaySelector';
-import { useGetFriendsQuery } from '@/hooks/friends';
+import { useGetFriendProfileQuery, useGetFriendsQuery } from '@/hooks/friends';
 import { FriendResponse } from '@/hooks/friends/types/friends.types';
 import {
   useCreateHabitAnchorRequestMutation,
@@ -158,6 +158,25 @@ const AddEditHabitTask = () => {
     ? friendsData?.filter((friend) => friend.friend.user_id === anchorID) || []
     : friendsData || [];
 
+  // The Anchor missing from the friends list is not proof that the friendship
+  // ended: the server can answer an empty list when its own lookup fails. So
+  // before the sheet says so and offers Remove Anchor, ask the server about
+  // this one person. It answers 403 only when the two are not friends.
+  const isAnchorMissingFromFriends =
+    isAnchorAssigned && friendsData !== undefined && !filteredFriends.length;
+  const {
+    error: anchorFriendshipError,
+    isFetching: isCheckingAnchorFriendship,
+    refetch: recheckAnchorFriendship,
+  } = useGetFriendProfileQuery(anchorID ?? '', {
+    skip: !isAnchorMissingFromFriends,
+    refetchOnMountOrArgChange: true,
+  });
+  const isAnchorNoLongerAFriend =
+    isAnchorMissingFromFriends &&
+    !isCheckingAnchorFriendship &&
+    (anchorFriendshipError as { status?: unknown } | undefined)?.status === 403;
+
   const renderAnchorItem = ({
     item,
   }: LegendListRenderItemProps<FriendResponse>) => {
@@ -217,7 +236,7 @@ const AddEditHabitTask = () => {
     );
   };
 
-  const isModalContentLoading = isLoadingFriends;
+  const isModalContentLoading = isLoadingFriends || isCheckingAnchorFriendship;
 
   const HabitInfoCard = () => {
     return (
@@ -415,6 +434,7 @@ const AddEditHabitTask = () => {
                     anchorID,
                     isRemovingAnchor,
                     friendsFailedToLoad,
+                    isAnchorNoLongerAFriend,
                   ]}
                   ItemSeparatorComponent={() => <Divider />}
                   keyExtractor={(item) => item.friendship_id}
@@ -422,13 +442,20 @@ const AddEditHabitTask = () => {
                   ListEmptyComponent={() =>
                     friendsFailedToLoad ? (
                       <AnchorFriendsLoadErrorState onRetry={refetchFriends} />
-                    ) : // An empty list with an Anchor assigned means that
-                    // person is no longer a friend, not that the user has no
-                    // friends.
-                    anchorID ? (
+                    ) : anchorID && isAnchorNoLongerAFriend ? (
                       <AnchorNotInFriendsState
                         isRemoving={isRemovingAnchor}
                         onRemoveAnchor={() => onRemoveAnchor(anchorID)}
+                      />
+                    ) : anchorID ? (
+                      // The Anchor is missing from the list, but the server
+                      // did not confirm the friendship ended: the list is
+                      // not to be trusted, so offer a reload, not a removal.
+                      <AnchorFriendsLoadErrorState
+                        onRetry={() => {
+                          refetchFriends();
+                          recheckAnchorFriendship();
+                        }}
                       />
                     ) : (
                       <AnchorNoFriendsState
