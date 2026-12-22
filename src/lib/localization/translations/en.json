@@ -613,6 +613,8 @@
     "manage_anchor": "Manage Anchor",
     "manage_anchors": "Manage Anchors",
     "anchor_removed_successfully": "Anchor removed successfully",
+    "anchor_not_in_friends": "This Anchor is no longer in your friends list.",
+    "remove_anchor": "Remove Anchor",
     "nudge_sent": "Nudge sent!",
     "nudge_failed": "Failed to send nudge",
     "send_nudge": "Send Nudge",

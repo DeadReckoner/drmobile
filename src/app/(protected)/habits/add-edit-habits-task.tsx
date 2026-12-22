@@ -7,6 +7,10 @@ import { AppList } from '@/components/AppList';
 import { AppModal } from '@/components/AppModal';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import { Divider } from '@/components/Divider';
+import { AnchorFriendsLoadErrorState } from '@/components/friends/AnchorFriendsLoadErrorState';
+import { AnchorNoFriendsState } from '@/components/friends/AnchorNoFriendsState';
+import { AnchorNotInFriendsState } from '@/components/friends/AnchorNotInFriendsState';
+import { InviteFriendsView } from '@/components/friends/InviteFriendsView';
 import { HabitInfoItem } from '@/components/HabitInfoItem';
 import { HeaderWithBack } from '@/components/HeaderWithBack';
 import { LineDivider } from '@/components/LineDivider';
@@ -16,7 +20,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { TranslatedText } from '@/components/TranslatedText';
 import { AppText, AppView } from '@/components/ui';
 import { WeekdaySelector } from '@/components/WeekdaySelector';
-import { useGetFriendsQuery } from '@/hooks/friends';
+import { useGetFriendProfileQuery, useGetFriendsQuery } from '@/hooks/friends';
 import { FriendResponse } from '@/hooks/friends/types/friends.types';
 import {
   useCreateHabitAnchorRequestMutation,
@@ -52,18 +56,24 @@ const AddEditHabitTask = () => {
   const { t } = useLocalization();
   const [isEditing, setIsEditing] = useState(isHabitEditing === 'true');
 
-  const { data: friendsData, isLoading: isLoadingFriends } = useGetFriendsQuery(
-    undefined,
-    {
-      refetchOnMountOrArgChange: true,
-    },
-  );
+  const {
+    data: friendsData,
+    isLoading: isLoadingFriends,
+    refetch: refetchFriends,
+  } = useGetFriendsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  // No data after loading means the request failed. An empty list then says
+  // nothing about the user's friends, so the picker shows a retry instead of
+  // "no friends" or "this Anchor is no longer a friend".
+  const friendsFailedToLoad = !isLoadingFriends && friendsData === undefined;
   const [createHabitAnchorRequest, { isLoading: isCreatingAnchorRequest }] =
     useCreateHabitAnchorRequestMutation();
   const [removeHabitAnchor, { isLoading: isRemovingAnchor }] =
     useRemoveHabitAnchorMutation();
 
   const [isAnchorSheetVisible, setIsAnchorSheetVisible] = useState(false);
+  const [showInviteView, setShowInviteView] = useState(false);
   const [processingFriendId, setProcessingFriendId] = useState<string | null>(
     null,
   );
@@ -148,6 +158,25 @@ const AddEditHabitTask = () => {
     ? friendsData?.filter((friend) => friend.friend.user_id === anchorID) || []
     : friendsData || [];
 
+  // The Anchor missing from the friends list is not proof that the friendship
+  // ended: the server can answer an empty list when its own lookup fails. So
+  // before the sheet says so and offers Remove Anchor, ask the server about
+  // this one person. It answers 403 only when the two are not friends.
+  const isAnchorMissingFromFriends =
+    isAnchorAssigned && friendsData !== undefined && !filteredFriends.length;
+  const {
+    error: anchorFriendshipError,
+    isFetching: isCheckingAnchorFriendship,
+    refetch: recheckAnchorFriendship,
+  } = useGetFriendProfileQuery(anchorID ?? '', {
+    skip: !isAnchorMissingFromFriends,
+    refetchOnMountOrArgChange: true,
+  });
+  const isAnchorNoLongerAFriend =
+    isAnchorMissingFromFriends &&
+    !isCheckingAnchorFriendship &&
+    (anchorFriendshipError as { status?: unknown } | undefined)?.status === 403;
+
   const renderAnchorItem = ({
     item,
   }: LegendListRenderItemProps<FriendResponse>) => {
@@ -207,7 +236,7 @@ const AddEditHabitTask = () => {
     );
   };
 
-  const isModalContentLoading = isLoadingFriends;
+  const isModalContentLoading = isLoadingFriends || isCheckingAnchorFriendship;
 
   const HabitInfoCard = () => {
     return (
@@ -373,35 +402,72 @@ const AddEditHabitTask = () => {
 
       <AppModal
         visible={isAnchorSheetVisible}
-        setIsVisible={setIsAnchorSheetVisible}>
-        <AppView paddingB-20 paddingT-10>
-          <AppView row spread centerV marginB-20>
-            <TranslatedText
-              heading
-              translationKey={
-                isAnchorAssigned
-                  ? 'roadmap.manage_anchor'
-                  : 'roadmap.select_anchor'
-              }
-            />
-            <AppButton onPress={() => setIsAnchorSheetVisible(false)}>
-              <AppIcon set="Feather" name="x" size={24} />
-            </AppButton>
-          </AppView>
-          {isModalContentLoading && <Loader />}
-          {!isModalContentLoading && (
-            <AppView>
-              <AppList
-                data={filteredFriends}
-                renderItem={renderAnchorItem}
-                extraData={[processingFriendId]}
-                ItemSeparatorComponent={() => <Divider />}
-                keyExtractor={(item) => item.friendship_id}
-                estimatedItemSize={70}
+        setIsVisible={(visible) => {
+          if (!visible) setShowInviteView(false);
+          setIsAnchorSheetVisible(visible);
+        }}>
+        {showInviteView ? (
+          <InviteFriendsView onBack={() => setShowInviteView(false)} />
+        ) : (
+          <AppView paddingB-20 paddingT-10>
+            <AppView row spread centerV marginB-20>
+              <TranslatedText
+                heading
+                translationKey={
+                  isAnchorAssigned
+                    ? 'roadmap.manage_anchor'
+                    : 'roadmap.select_anchor'
+                }
               />
+              <AppButton onPress={() => setIsAnchorSheetVisible(false)}>
+                <AppIcon set="Feather" name="x" size={24} />
+              </AppButton>
             </AppView>
-          )}
-        </AppView>
+            {isModalContentLoading && <Loader />}
+            {!isModalContentLoading && (
+              <AppView>
+                <AppList
+                  data={filteredFriends}
+                  renderItem={renderAnchorItem}
+                  extraData={[
+                    processingFriendId,
+                    anchorID,
+                    isRemovingAnchor,
+                    friendsFailedToLoad,
+                    isAnchorNoLongerAFriend,
+                  ]}
+                  ItemSeparatorComponent={() => <Divider />}
+                  keyExtractor={(item) => item.friendship_id}
+                  estimatedItemSize={70}
+                  ListEmptyComponent={() =>
+                    friendsFailedToLoad ? (
+                      <AnchorFriendsLoadErrorState onRetry={refetchFriends} />
+                    ) : anchorID && isAnchorNoLongerAFriend ? (
+                      <AnchorNotInFriendsState
+                        isRemoving={isRemovingAnchor}
+                        onRemoveAnchor={() => onRemoveAnchor(anchorID)}
+                      />
+                    ) : anchorID ? (
+                      // The Anchor is missing from the list, but the server
+                      // did not confirm the friendship ended: the list is
+                      // not to be trusted, so offer a reload, not a removal.
+                      <AnchorFriendsLoadErrorState
+                        onRetry={() => {
+                          refetchFriends();
+                          recheckAnchorFriendship();
+                        }}
+                      />
+                    ) : (
+                      <AnchorNoFriendsState
+                        onAddFriends={() => setShowInviteView(true)}
+                      />
+                    )
+                  }
+                />
+              </AppView>
+            )}
+          </AppView>
+        )}
       </AppModal>
     </>
   );

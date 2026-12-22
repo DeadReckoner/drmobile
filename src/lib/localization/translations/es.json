@@ -613,6 +613,8 @@
     "manage_anchor": "Gestionar ancla",
     "manage_anchors": "Gestionar anclas",
     "anchor_removed_successfully": "Ancla eliminada con éxito",
+    "anchor_not_in_friends": "Esta ancla ya no está en tu lista de amigos.",
+    "remove_anchor": "Eliminar ancla",
     "nudge_sent": "¡Recordatorio enviado!",
     "nudge_failed": "Error al enviar recordatorio",
     "send_nudge": "Enviar recordatorio",
