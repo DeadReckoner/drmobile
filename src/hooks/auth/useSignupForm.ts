@@ -14,19 +14,9 @@ import * as Yup from 'yup';
 const createSignupValidationSchema = (
   t: (_: TranslationKeysType) => string,
 ) => {
-  const firstName = t('authentication.first_name');
-  const lastName = t('authentication.last_name');
   const email = t('authentication.your_email');
   const passwordLabel = t('authentication.password');
   return Yup.object({
-    firstName: Yup.string()
-      .label(firstName)
-      .min(2, isInvalidMessage(firstName, t))
-      .required(isRequiredMessage(firstName, t)),
-    lastName: Yup.string()
-      .label(lastName)
-      .min(2, isInvalidMessage(lastName, t))
-      .required(isRequiredMessage(lastName, t)),
     email: Yup.string()
       .label(email)
       .matches(VALIDATION_RULES.email, isInvalidMessage(email, t))
@@ -48,14 +38,9 @@ type SignupSchemaType = Yup.InferType<
 interface SignupFormHookProps {
   onSuccess?: (_user: SessionLessUserType) => void;
   onError?: (_error: AuthErrorType) => void;
-  isTermsAccepted?: boolean;
 }
 
-export const useSignupForm = ({
-  onSuccess,
-  onError,
-  isTermsAccepted = false,
-}: SignupFormHookProps) => {
+export const useSignupForm = ({ onSuccess, onError }: SignupFormHookProps) => {
   const { t } = useLocalization();
   const schema = createSignupValidationSchema(t);
 
@@ -63,25 +48,13 @@ export const useSignupForm = ({
 
   const [isLoading, setIsLoading] = useState(false);
 
-  const onSignupSubmit = async ({
-    email,
-    password,
-    firstName,
-    lastName,
-  }: SignupSchemaType) => {
-    if (!isTermsAccepted) {
-      onError?.(new Error('privacy_not_accepted'));
-      return;
-    }
+  // No name here: the account is created with email and password only, and
+  // the name step after sign-in collects it. Agreement to the Terms and
+  // Privacy Policy is the notice under the Sign Up button.
+  const onSignupSubmit = async ({ email, password }: SignupSchemaType) => {
     setIsLoading(true);
 
-    const { data, error } = await signUpEmailWithAuthProvider(email, password, {
-      full_name: `${firstName} ${lastName}`.trim(),
-      // The database trigger that creates the user's row reads these two
-      // keys; without them the row is created with no name.
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-    });
+    const { data, error } = await signUpEmailWithAuthProvider(email, password);
     setIsLoading(false);
 
     if (error) {
@@ -93,7 +66,7 @@ export const useSignupForm = ({
 
   const { handleChange, handleBlur, ...restFormikOptions } =
     useFormik<SignupSchemaType>({
-      initialValues: { email: '', password: '', firstName: '', lastName: '' },
+      initialValues: { email: '', password: '' },
       validationSchema: schema,
       onSubmit: onSignupSubmit,
     });

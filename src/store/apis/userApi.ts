@@ -110,7 +110,7 @@ export const userApi = api.injectEndpoints({
         dispatch(
           setAuthUserAction({
             ...state.auth.user,
-            name: `${data.first_name} ${data.last_name}`.trim(),
+            name: `${data.first_name || ''} ${data.last_name || ''}`.trim(),
             email: data.email,
             avatar: data.profile_image_url || state.auth.user.avatar,
           }),
@@ -171,9 +171,15 @@ export const userApi = api.injectEndpoints({
         method: 'GET',
       }),
       onQueryStarted: async (_arg, { dispatch, queryFulfilled, getState }) => {
-        const currentUser = (getState() as RootStateType).auth.user;
+        const userAtStart = (getState() as RootStateType).auth.user;
         try {
           const { data } = await queryFulfilled;
+          // Read the user again now that the answer is here. Sign-in can
+          // finish setting the name while this request is in flight (Apple
+          // saves it right after signing in), and writing back the copy from
+          // before the request would wipe it.
+          const currentUser = (getState() as RootStateType).auth.user;
+          if (currentUser.id !== userAtStart.id) return;
           const profileName =
             `${data.first_name || ''} ${data.last_name || ''}`.trim();
           // The name the auth provider gave us at sign-in (signup form,

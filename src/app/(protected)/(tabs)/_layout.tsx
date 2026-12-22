@@ -1,6 +1,5 @@
 import { AppIcon } from '@/components/AppIcon';
 import { AppScreen } from '@/components/AppScreen';
-import { CompleteProfile } from '@/components/auth/CompleteProfile';
 import { BottomTabBarButton } from '@/components/BottomTabBarButton';
 import { OnboardingIntroModal } from '@/components/onboarding/OnboardingIntroModal';
 import { AiRoadmapGenerationManager } from '@/components/roadmap/ai-roamap/AiRoadmapGenerationManager';
@@ -123,7 +122,6 @@ export default function TabLayout() {
         />
       </Tabs>
       <AiRoadmapGenerationManager />
-      <CompleteProfile />
       <OnboardingIntroModal />
     </AppScreen>
   );

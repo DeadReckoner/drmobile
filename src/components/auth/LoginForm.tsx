@@ -26,6 +26,8 @@ export const LoginForm = () => {
 
   return (
     <AppView marginV-40>
+      <SocialLogin />
+      <OrDivider />
       <TranslatedTextInput
         labelKey="authentication.your_email"
         placeholderKey="authentication.email_placeholder"
@@ -54,8 +56,6 @@ export const LoginForm = () => {
         onPress={handleSubmit}
         isLoading={isLoading}
       />
-      <OrDivider />
-      <SocialLogin />
     </AppView>
   );
 };
