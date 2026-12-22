@@ -7,6 +7,7 @@ import { AppList } from '@/components/AppList';
 import { AppModal } from '@/components/AppModal';
 import { ConfirmationDialog } from '@/components/ConfirmationDialog';
 import { Divider } from '@/components/Divider';
+import { AnchorFriendsLoadErrorState } from '@/components/friends/AnchorFriendsLoadErrorState';
 import { AnchorNoFriendsState } from '@/components/friends/AnchorNoFriendsState';
 import { AnchorNotInFriendsState } from '@/components/friends/AnchorNotInFriendsState';
 import { InviteFriendsView } from '@/components/friends/InviteFriendsView';
@@ -55,12 +56,17 @@ const AddEditHabitTask = () => {
   const { t } = useLocalization();
   const [isEditing, setIsEditing] = useState(isHabitEditing === 'true');
 
-  const { data: friendsData, isLoading: isLoadingFriends } = useGetFriendsQuery(
-    undefined,
-    {
-      refetchOnMountOrArgChange: true,
-    },
-  );
+  const {
+    data: friendsData,
+    isLoading: isLoadingFriends,
+    refetch: refetchFriends,
+  } = useGetFriendsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  });
+  // No data after loading means the request failed. An empty list then says
+  // nothing about the user's friends, so the picker shows a retry instead of
+  // "no friends" or "this Anchor is no longer a friend".
+  const friendsFailedToLoad = !isLoadingFriends && friendsData === undefined;
   const [createHabitAnchorRequest, { isLoading: isCreatingAnchorRequest }] =
     useCreateHabitAnchorRequestMutation();
   const [removeHabitAnchor, { isLoading: isRemovingAnchor }] =
@@ -404,13 +410,21 @@ const AddEditHabitTask = () => {
                 <AppList
                   data={filteredFriends}
                   renderItem={renderAnchorItem}
-                  extraData={[processingFriendId, anchorID, isRemovingAnchor]}
+                  extraData={[
+                    processingFriendId,
+                    anchorID,
+                    isRemovingAnchor,
+                    friendsFailedToLoad,
+                  ]}
                   ItemSeparatorComponent={() => <Divider />}
                   keyExtractor={(item) => item.friendship_id}
                   estimatedItemSize={70}
                   ListEmptyComponent={() =>
-                    // An empty list with an Anchor assigned means that person
-                    // is no longer a friend, not that the user has no friends.
+                    friendsFailedToLoad ? (
+                      <AnchorFriendsLoadErrorState onRetry={refetchFriends} />
+                    ) : // An empty list with an Anchor assigned means that
+                    // person is no longer a friend, not that the user has no
+                    // friends.
                     anchorID ? (
                       <AnchorNotInFriendsState
                         isRemoving={isRemovingAnchor}
