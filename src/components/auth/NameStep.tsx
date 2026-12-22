@@ -1,3 +1,4 @@
+import { AppButton } from '@/components/AppButton';
 import { AppScreen } from '@/components/AppScreen';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TranslatedText } from '@/components/TranslatedText';
@@ -7,8 +8,13 @@ import { useAuth } from '@/hooks/auth/useAuth';
 import { useLocalization } from '@/hooks/useLocalization';
 import { useToast } from '@/hooks/useToast';
 import { useUpdateUserMutation } from '@/hooks/user';
+import { supabaseClient } from '@/lib/supabase/supabaseClient';
 import { useAppDispatch, useAppSelector } from '@/store/hooks/store.hooks';
-import { selectUser, setAuthUserAction } from '@/store/slices/authSlice';
+import {
+  clearAuthAction,
+  selectUser,
+  setAuthUserAction,
+} from '@/store/slices/authSlice';
 import { getApiErrorMessage } from '@/utils/apiErrors.utils';
 import { useFormik } from 'formik';
 import { useState } from 'react';
@@ -90,6 +96,12 @@ export const NameStep = () => {
     },
   });
 
+  // Same as Log Out in Settings.
+  const onLogout = async () => {
+    dispatch(clearAuthAction());
+    await supabaseClient.auth.signOut();
+  };
+
   return (
     <>
       <AppScreen>
@@ -127,6 +139,17 @@ export const NameStep = () => {
                 onPress={() => formik.handleSubmit()}
                 isLoading={isLoading}
               />
+              {/* This screen replaces the tabs, so Settings can't be reached
+                  from it. Without this, someone who signed in with the wrong
+                  account would be stuck here. */}
+              <AppButton
+                center
+                marginT-24
+                paddingV-8
+                disabled={isLoading}
+                onPress={onLogout}>
+                <TranslatedText secondary translationKey="settings.logout" />
+              </AppButton>
             </AppView>
           </KeyboardAwareScrollView>
         </KeyboardGestureArea>
