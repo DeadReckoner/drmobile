@@ -36,6 +36,7 @@
       "email_exists": "This email is already registered. Login to continue.",
       "email_not_confirmed": "Please confirm your email before logging in.",
       "confirmation_link_invalid": "This confirmation link has expired or was already used. Log in with your email and password.",
+      "confirmation_link_other_account": "You're signed in to a different account. Sign out first to use this link.",
       "email_address_invalid": "Please enter a valid email address.",
       "weak_password": "Your password is too weak. Please choose a stronger one.",
       "user_not_found": "No user found with these credentials.",

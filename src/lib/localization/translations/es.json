@@ -36,6 +36,7 @@
       "email_exists": "Este correo ya está registrado. Inicia sesión para continuar.",
       "email_not_confirmed": "Por favor confirma tu correo antes de iniciar sesión.",
       "confirmation_link_invalid": "Este enlace de confirmación ha caducado o ya se usó. Inicia sesión con tu correo y contraseña.",
+      "confirmation_link_other_account": "Has iniciado sesión con otra cuenta. Cierra sesión para usar este enlace.",
       "email_address_invalid": "Por favor introduce un correo válido.",
       "weak_password": "Tu contraseña es demasiado débil. Elige una más segura.",
       "user_not_found": "No se encontró un usuario con estas credenciales.",

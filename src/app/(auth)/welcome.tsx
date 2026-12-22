@@ -41,6 +41,15 @@ const Welcome = () => {
 
   useEffect(() => {
     if (!isEmailConfirmationLink(openingUrl)) return;
+    // A link that carries a session signs the person in (useAuthDeepLink), so
+    // Log In is the wrong place to send them. That hook goes to Log In itself
+    // if the sign-in fails.
+    if (
+      openingUrl.includes('access_token=') &&
+      openingUrl.includes('refresh_token=')
+    ) {
+      return;
+    }
     if (handledConfirmationUrl === openingUrl) return;
     handledConfirmationUrl = openingUrl;
     // Welcome stays underneath, so Back from Log In still returns here.

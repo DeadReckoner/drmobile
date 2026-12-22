@@ -14,15 +14,24 @@ export const STORE_REVIEW_LAST_PROMPTED_KEY =
   '@dr/store_review_last_prompted_at';
 
 /**
+ * A fingerprint of the last sign-in link (email confirmation) the app acted
+ * on. Not the link itself, which contains tokens.
+ */
+const AUTH_LINK_HANDLED_KEY = '@dr/auth_link_handled';
+
+/**
  * Values that belong to the device, not to the signed-in account, so they
  * must survive a sign-out:
  * - Apple only gives the user's name on the first sign-in.
  * - The store review date enforces "at most once every 90 days", and a
  *   sign-out or an expired session must not reset it.
+ * - The handled sign-in link: forgetting it on sign-out would let the same,
+ *   already spent link be acted on again the next time the app starts.
  */
 const KEYS_KEPT_ON_SIGNOUT = [
   STORAGE_KEYS.APPLE_USER_NAME,
   STORE_REVIEW_LAST_PROMPTED_KEY,
+  AUTH_LINK_HANDLED_KEY,
 ];
 
 /** Clears local storage on sign-out, keeping the device-level values above. */
@@ -112,4 +121,16 @@ export const clearExpoPushTokenStorage = async (): Promise<void> => {
   try {
     await AsyncStorage.removeItem(STORAGE_KEYS.EXPO_PUSH_TOKEN);
   } catch {}
+};
+
+/** Remember the fingerprint of the sign-in link that was just handled. */
+export const saveHandledAuthLinkStorage = async (
+  fingerprint: string,
+): Promise<void> => {
+  await AsyncStorage.setItem(AUTH_LINK_HANDLED_KEY, fingerprint);
+};
+
+/** The fingerprint of the last sign-in link that was handled, if any. */
+export const getHandledAuthLinkStorage = async (): Promise<string | null> => {
+  return AsyncStorage.getItem(AUTH_LINK_HANDLED_KEY);
 };
