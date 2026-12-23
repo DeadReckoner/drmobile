@@ -23,6 +23,24 @@
     "go_to_login": "Aller à la Connexion",
     "continue_with_google": "Continuer avec Google",
     "use_email": "Utiliser l’e-mail",
+    "app_name": "Dead Reckoner",
+    "welcome_headline_lead": "Un rappel d’application n’est pas de la responsabilité.",
+    "welcome_headline_punch": "Une personne, si.",
+    "welcome_tagline": "Fixez l’objectif. Obtenez la feuille de route. Choisissez votre Anchor.",
+    "terms_notice": {
+      "before": "En continuant, vous acceptez les ",
+      "terms": "Conditions",
+      "middle": " et la ",
+      "privacy": "Politique de confidentialité",
+      "after": "."
+    },
+    "name_step": {
+      "label": "Votre nom",
+      "placeholder": "Entrez votre nom",
+      "helper": "C’est ainsi que votre Anchor vous voit.",
+      "continue": "Continuer",
+      "required": "Veuillez entrer votre nom"
+    },
     "send_reset_email": "Envoyer l’e-mail de réinitialisation",
     "reset_password": "Réinitialiser le mot de passe",
     "reset_password_subtitle": "Définissez votre nouveau mot de passe pour retrouver un accès sécurisé à votre compte.",
@@ -68,9 +86,7 @@
       "updating": "Mise à jour du profil..."
     },
     "update_profile": {
-      "first_name_min_length": "Le prénom doit contenir au moins 2 caractères",
       "first_name_required": "Le prénom est requis",
-      "last_name_min_length": "Le nom doit contenir au moins 2 caractères",
       "last_name_required": "Le nom est requis",
       "profile_updated_success": "Profil mis à jour avec succès",
       "delete_photo": "Supprimer la photo",
@@ -613,6 +629,8 @@
     "manage_anchor": "Gérer l'ancre",
     "manage_anchors": "Gérer les ancres",
     "anchor_removed_successfully": "Ancre supprimée avec succès",
+    "anchor_not_in_friends": "Cette ancre ne fait plus partie de votre liste d'amis.",
+    "remove_anchor": "Supprimer l'ancre",
     "nudge_sent": "Rappel envoyé !",
     "nudge_failed": "Échec de l'envoi du rappel",
     "send_nudge": "Envoyer un rappel",

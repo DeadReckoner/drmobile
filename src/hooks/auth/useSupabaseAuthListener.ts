@@ -4,8 +4,9 @@ import { loginRevenueCat } from '@/lib/revenueCat';
 import { supabaseClient } from '@/lib/supabase/supabaseClient';
 import { useAppDispatch } from '@/store/hooks/store.hooks';
 import { setAuthUserAction } from '@/store/slices/authSlice';
-import { persistedStore } from '@/store/store';
+import { persistedStore, store } from '@/store/store';
 import { getApiErrorMessage, handleSignout } from '@/utils/apiErrors.utils';
+import { getAppleUserName } from '@/utils/storage.utils';
 import * as Sentry from '@sentry/react-native';
 import { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { useCallback, useEffect } from 'react';
@@ -50,12 +51,21 @@ export const useSupabaseAutoRefresh = () => {
   };
 
   const handleUserInformation = useCallback(
-    (sessionUser: User, access_token: string) => {
+    (sessionUser: User, access_token: string, fallbackName = '') => {
       if (!sessionUser) return;
       const email = sessionUser.user_metadata?.email || sessionUser.email || '';
+      // The sign-in account doesn't always carry a name: someone who signed up
+      // with email has it only on the server, and the profile fetch copies it
+      // into the store. This runs on every token refresh, so keep that name
+      // for the same user instead of blanking it, which would send them back
+      // to the name step about once an hour.
+      const knownUser = store.getState().auth.user;
+      const knownName = knownUser?.id === sessionUser.id ? knownUser.name : '';
       const name =
         sessionUser.user_metadata?.full_name ||
         sessionUser.user_metadata?.name ||
+        knownName ||
+        fallbackName ||
         '';
       Sentry.setUser({ email: email, id: sessionUser.id, username: name });
       dispatch(
@@ -105,7 +115,19 @@ export const useSupabaseAutoRefresh = () => {
               });
             }
           }
-          handleUserInformation(session.user, session.access_token);
+          // Apple gives the name to the app, not to Supabase: the app saves
+          // it on the device and adds it to the account right after sign-in.
+          // Until that lands the session has no name, and the app would ask
+          // for one. Use the saved name from the start instead.
+          const metadata = session.user.user_metadata || {};
+          const appleName =
+            event === 'SIGNED_IN' &&
+            session.user.app_metadata?.provider === 'apple' &&
+            !metadata.full_name &&
+            !metadata.name
+              ? ((await getAppleUserName()) ?? '')
+              : '';
+          handleUserInformation(session.user, session.access_token, appleName);
         }
       }
     },

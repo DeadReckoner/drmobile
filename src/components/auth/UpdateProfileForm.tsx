@@ -33,19 +33,29 @@ interface UpdateProfileFormProps {
 
 const createUpdateProfileValidationSchema = (
   t: (_: TranslationKeysType) => string,
+  hasSavedLastName: boolean,
 ) => {
   const email = t('authentication.your_email');
   return Yup.object({
     first_name: Yup.string()
       .label(t('authentication.first_name'))
       .trim()
-      .min(2, t('authentication.update_profile.first_name_min_length'))
       .required(t('authentication.update_profile.first_name_required')),
+    // Optional: the name step after sign up asks for one "Your name" field,
+    // so someone who gave a single name has no last name to fill in here.
+    // A saved last name can be changed but not cleared: the server skips
+    // empty fields on update, so clearing it would look saved here while
+    // friends keep seeing the old name and the next profile fetch brings it
+    // back. Neither name has a minimum length, so one-letter names and
+    // initials ("Malcolm X") are accepted here as they are in the name step.
     last_name: Yup.string()
       .label(t('authentication.last_name'))
       .trim()
-      .min(2, t('authentication.update_profile.last_name_min_length'))
-      .required(t('authentication.update_profile.last_name_required')),
+      .test(
+        'required-if-saved',
+        t('authentication.update_profile.last_name_required'),
+        (value) => !hasSavedLastName || !!value,
+      ),
     email: Yup.string()
       .label(email)
       .matches(VALIDATION_RULES.email, isInvalidMessage(email, t))
@@ -101,7 +111,10 @@ export const UpdateProfileForm = ({
       last_name: initialLastName,
       email: user.email || '',
     },
-    validationSchema: createUpdateProfileValidationSchema(t),
+    validationSchema: createUpdateProfileValidationSchema(
+      t,
+      !!initialLastName.trim(),
+    ),
     enableReinitialize: true,
     onSubmit: async (values) => {
       setIsLoading(true);
@@ -110,7 +123,8 @@ export const UpdateProfileForm = ({
           await deleteUserImage().unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: '',
             },
@@ -130,7 +144,8 @@ export const UpdateProfileForm = ({
           }).unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: response.profile_image_url || user.avatar,
             },
@@ -147,7 +162,8 @@ export const UpdateProfileForm = ({
           }).unwrap();
           const { error } = await updateUserWithAuthProvider({
             data: {
-              full_name: `${values.first_name.trim()} ${values.last_name.trim()}`,
+              full_name:
+                `${values.first_name.trim()} ${values.last_name.trim()}`.trim(),
               email: values.email.trim(),
               avatar_url: user.avatar || '',
             },

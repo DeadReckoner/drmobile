@@ -23,6 +23,24 @@
     "go_to_login": "Ir a Iniciar sesión",
     "continue_with_google": "Continuar con Google",
     "use_email": "Usar correo electrónico",
+    "app_name": "Dead Reckoner",
+    "welcome_headline_lead": "Un recordatorio de una app no es responsabilidad.",
+    "welcome_headline_punch": "Una persona sí.",
+    "welcome_tagline": "Fija la meta. Obtén la hoja de ruta. Elige a tu Anchor.",
+    "terms_notice": {
+      "before": "Al continuar aceptas los ",
+      "terms": "Términos",
+      "middle": " y la ",
+      "privacy": "Política de privacidad",
+      "after": "."
+    },
+    "name_step": {
+      "label": "Tu nombre",
+      "placeholder": "Introduce tu nombre",
+      "helper": "Así es como te ve tu Anchor.",
+      "continue": "Continuar",
+      "required": "Introduce tu nombre"
+    },
     "send_reset_email": "Enviar correo de restablecimiento",
     "reset_password": "Restablecer contraseña",
     "reset_password_subtitle": "Configura tu nueva contraseña para recuperar el acceso de forma segura a tu cuenta.",
@@ -68,9 +86,7 @@
       "updating": "Actualizando perfil..."
     },
     "update_profile": {
-      "first_name_min_length": "El nombre debe tener al menos 2 caracteres",
       "first_name_required": "El nombre es obligatorio",
-      "last_name_min_length": "El apellido debe tener al menos 2 caracteres",
       "last_name_required": "El apellido es obligatorio",
       "profile_updated_success": "Perfil actualizado exitosamente",
       "delete_photo": "Eliminar foto",
@@ -613,6 +629,8 @@
     "manage_anchor": "Gestionar ancla",
     "manage_anchors": "Gestionar anclas",
     "anchor_removed_successfully": "Ancla eliminada con éxito",
+    "anchor_not_in_friends": "Esta ancla ya no está en tu lista de amigos.",
+    "remove_anchor": "Eliminar ancla",
     "nudge_sent": "¡Recordatorio enviado!",
     "nudge_failed": "Error al enviar recordatorio",
     "send_nudge": "Enviar recordatorio",

@@ -59,7 +59,7 @@ export const useForgotPasswordForm = ({
 
   const { handleChange, handleBlur, ...restFormikOptions } =
     useFormik<ForgotPasswordSchemaType>({
-      initialValues: { email: 'code.abhishekmalaviya@gmail.com' },
+      initialValues: { email: '' },
       validationSchema: schema,
       onSubmit: onForgotPasswordSubmit,
     });
