@@ -1,5 +1,6 @@
 import { AndroidSystemBarsInset } from '@/components/AndroidSystemBarsInset';
 import { AppToast } from '@/components/AppToast';
+import { useAuthDeepLink } from '@/hooks/auth/useAuthDeepLink';
 import { useSupabaseAutoRefresh } from '@/hooks/auth/useSupabaseAuthListener';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useNotificationListener } from '@/hooks/useNotificationListener';
@@ -12,6 +13,7 @@ import { StatusBar } from 'react-native';
 export const RootNavigator = () => {
   useNotificationListener();
   useSupabaseAutoRefresh();
+  useAuthDeepLink();
   const user = useAppSelector(selectUser);
   const { theme } = useAppTheme();
 
